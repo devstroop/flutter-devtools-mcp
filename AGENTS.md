@@ -13,7 +13,7 @@ MCP server for Flutter UI automation via VM Service extensions.
 
 ## How It Works
 
-1. A Flutter debug app is running (started by `flutter run --debug` or via the `flutter_run` tool)
+1. A Flutter debug app is running (started by `flutter run --debug`)
 2. The server connects to its VM Service URL via WebSocket
 3. Tools read widget trees, inject gestures, capture screenshots, etc.
 4. All interaction happens through the **single active connection** managed by `CurrentConnection`
@@ -23,7 +23,6 @@ MCP server for Flutter UI automation via VM Service extensions.
 | Tool | What it does |
 |---|---|
 | `attach` | Manual: pass `vmServiceUrl` from `flutter run` output |
-| `launch` | Auto: starts `flutter run --debug`, captures URL, connects |
 | `status` | Check if currently connected |
 | `disconnect` | Close connection and kill managed `flutter run` process |
 
@@ -40,7 +39,6 @@ If the server is started with `--vm-service-url URL`, it auto-connects at startu
 | `attach` | Connect via VM Service URL |
 | `disconnect` | Close connection, kill managed process |
 | `status` | Check connection state |
-| `launch` | Start `flutter run --debug` and auto-connect |
 
 ### 🔍 Inspection
 
@@ -75,7 +73,6 @@ If the server is started with `--vm-service-url URL`, it auto-connects at startu
 |---|---|
 | `hot_reload` | Apply code changes, preserve state |
 | `hot_restart` | Full restart, reset state |
-| `evaluate` | Run arbitrary Dart expression |
 | `get_errors` | Get Flutter framework errors |
 | `get_logs` | Capture stdout/stderr/log() output |
 
@@ -84,19 +81,23 @@ If the server is started with `--vm-service-url URL`, it auto-connects at startu
 | Tool | What it does |
 |---|---|
 | `toggle_dark_mode` | Light/dark mode |
-| `toggle_platform` | Override target platform (ios, android, etc.) |
 | `toggle_slow_animations` | Slow down / restore animations |
+
+### 👁️ Vision / OCR
+
+| Tool | What it does |
+|---|---|
+| `inspect_screen` | Full immersive screen inspection: screenshot + OCR + widget tree cross-referenced into a single unified element list with types, text, bounds, and click coordinates |
+| `read_screen` | Screenshot + OCR — extract all visible text with bounding boxes and click coordinates |
+| `find_text` | Search for text via OCR — returns matches with center coordinates (cx, cy) for clicking |
+| `click_text` | Compound: screenshot → OCR → find text → tap at coordinates |
 
 ## Recommended Workflows
 
 ### 🚀 Quick start a Flutter app
 
 ```
-launch(platform: "macos", workingDirectory: "/path/to/project")
-
-→ Server starts flutter run --debug, captures URL, connects
-→ Ready for inspection in ~30-60s
-
+1. attach(vmServiceUrl: "http://127.0.0.1:54321/abc123=/")
 2. widget_tree()
    → See everything on screen
 

@@ -53,9 +53,6 @@ Restart your editor / MCP client and the tools are ready.
 | `attach` | `vmServiceUrl` (required) | Connect via VM Service URL from `flutter run` output |
 | `disconnect` | — | Close connection, kill managed `flutter run` if any |
 | `status` | — | `{"connected": true/false}` |
-| `launch` | `platform` (required), `workingDirectory` | Start `flutter run --debug` and auto-connect in one step |
-
-Deprecated aliases (kept for backward compatibility): `connect` → `attach`, `run`/`flutter_run`/`launch_app`/`start_app` → `launch`.
 
 ### Inspection
 
@@ -90,13 +87,21 @@ Deprecated aliases (kept for backward compatibility): `connect` → `attach`, `r
 |---|---|---|
 | `hot_reload` | — | Apply code changes, preserve state |
 | `hot_restart` | — | Full restart, reset app state |
-| `evaluate` | `expression` (required) | Run arbitrary Dart expression in the app |
 
 ### Theme & Platform
 
 | Tool | Arguments | Description |
 |---|---|---|
 | `toggle_dark_mode` | `enable` (bool) | Switch between light and dark mode |
+
+### Vision / OCR
+
+| Tool | Arguments | Description |
+|---|---|---|
+| `inspect_screen` | — | Full immersive inspection: screenshot + OCR + widget tree → unified element list with types, text, bounds, and click coordinates |
+| `read_screen` | — | Screenshot + OCR — extract all visible text with bounding boxes and click coords |
+| `find_text` | `query` (required) | Search for text via OCR — returns matches with clickable center coordinates |
+| `click_text` | `query` (required) | Compound: screenshot → OCR → find text → tap at coordinates |
 
 ---
 
@@ -131,6 +136,7 @@ Flutter App (debug mode)
 | **Interact (tap, scroll)** | `evaluate()` → `WidgetsBinding.handlePointerEvent()` |
 | **Type text** | `evaluate()` → `TextEditingController.text = ...` |
 | **Screenshots** | `_flutter.screenshot` extension → PNG |
+| **OCR / Vision** | Rust native binary (ocrs engine) → text + coordinates |
 | **Hot reload** | `reloadSources()` VM Service API |
 | **Connect** | `vmServiceConnectUri()` WebSocket handshake |
 
@@ -147,6 +153,9 @@ Flutter App (debug mode)
 ```bash
 # Run unit tests
 dart test
+
+# Build vision OCR binary (requires Rust toolchain)
+cd vision && cargo build --release && cd ..
 
 # Run integration tests (requires running test fixture app)
 export FLUTTER_VM_SERVICE_URL=ws://127.0.0.1:<port>/ws
