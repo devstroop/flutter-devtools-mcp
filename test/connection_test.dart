@@ -76,6 +76,44 @@ void main() {
       });
     });
 
+    group('maskUrlToken', () {
+      test('masks auth token in http URL', () {
+        expect(
+          FlutterConnection.maskUrlToken('ws://127.0.0.1:54321/abc123=/ws'),
+          'ws://127.0.0.1:54321/***/ws',
+        );
+      });
+
+      test('masks long auth token', () {
+        expect(
+          FlutterConnection.maskUrlToken('ws://127.0.0.1:54321/Ex97WPNegP0=/ws'),
+          'ws://127.0.0.1:54321/***/ws',
+        );
+      });
+
+      test('masks single-segment relative URI', () {
+        // Uri.tryParse treats bare text as a relative URI with one path segment
+        expect(
+          FlutterConnection.maskUrlToken('not a url'),
+          '***',
+        );
+      });
+
+      test('returns URL unchanged with no path segments', () {
+        expect(
+          FlutterConnection.maskUrlToken('ws://127.0.0.1:54321'),
+          'ws://127.0.0.1:54321',
+        );
+      });
+
+      test('masks first segment in multi-segment path', () {
+        expect(
+          FlutterConnection.maskUrlToken('ws://127.0.0.1:54321/token123/extra/end'),
+          'ws://127.0.0.1:54321/***/extra/end',
+        );
+      });
+    });
+
     group('pre-connect access', () {
       late FlutterConnection conn;
 
@@ -102,6 +140,20 @@ void main() {
         // Should not throw even when not connected
         await conn.disconnect();
         expect(() => conn.service, throwsA(isA<StateError>()));
+      });
+    });
+
+    group('cancel', () {
+      test('cancel before connect eagerly completes', () {
+        final conn = FlutterConnection(vmServiceUrl: 'ws://127.0.0.1:12345/ws');
+        // Should not throw
+        conn.cancel();
+      });
+
+      test('double cancel is safe', () {
+        final conn = FlutterConnection(vmServiceUrl: 'ws://127.0.0.1:12345/ws');
+        conn.cancel();
+        conn.cancel(); // Should not throw
       });
     });
   });

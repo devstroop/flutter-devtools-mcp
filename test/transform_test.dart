@@ -65,6 +65,83 @@ void main() {
       expect(result['enabled'], false);
     });
 
+    test('enabled is absent when onPressed is not null', () {
+      final result = transformTree({
+        'valueId': 'v1',
+        'description': 'ElevatedButton',
+        'properties': <Object?>[
+          <String, Object?>{'name': 'onPressed', 'description': '() {}'},
+        ],
+      });
+      // Only null callbacks set enabled=false; non-null means no entry
+      expect(result.containsKey('enabled'), false);
+    });
+
+    test('enabled is false when onTap is null', () {
+      final result = transformTree({
+        'valueId': 'v1',
+        'description': 'GestureDetector',
+        'properties': <Object?>[
+          <String, Object?>{'name': 'onTap', 'description': 'null'},
+        ],
+      });
+      expect(result['enabled'], false);
+    });
+
+    test('enabled is false from name=enabled with false', () {
+      final result = transformTree({
+        'valueId': 'v1',
+        'description': 'Checkbox',
+        'properties': <Object?>[
+          <String, Object?>{'name': 'enabled', 'description': 'false'},
+        ],
+      });
+      expect(result['enabled'], false);
+    });
+
+    test('enabled not set from name=enabled with true', () {
+      final result = transformTree({
+        'valueId': 'v1',
+        'description': 'Checkbox',
+        'properties': <Object?>[
+          <String, Object?>{'name': 'enabled', 'description': 'true'},
+        ],
+      });
+      // Only 'false' triggers enabled=false; 'true' does not set enabled
+      expect(result.containsKey('enabled'), false);
+    });
+
+    test('ignores non-map properties', () {
+      final result = transformTree({
+        'valueId': 'v1',
+        'description': 'Text',
+        'properties': <Object?>[
+          'not a map',
+          42,
+          null,
+        ],
+      });
+      expect(result['id'], 'v1');
+    });
+
+    test('handles null properties gracefully', () {
+      final result = transformTree({
+        'valueId': 'v1',
+        'description': 'Container',
+      });
+      expect(result['id'], 'v1');
+    });
+
+    test('empty children list omits children key', () {
+      final result = transformTree({
+        'valueId': 'v1',
+        'description': 'Column',
+        'children': <Object?>[],
+      });
+      // transformTree skips adding children when list is empty
+      expect(result.containsKey('children'), false);
+    });
+
     test('recurses children', () {
       final result = transformTree({
         'valueId': 'v1',
@@ -123,6 +200,55 @@ void main() {
       expect(bounds['h'], 48.0);
       expect(result['visible'], true);
     });
+
+    test('visible is absent when render object has no size properties', () {
+      final result = transformTree({
+        'valueId': 'v1',
+        'description': 'Offstage',
+        'renderObject': <String, Object?>{
+          'properties': <Object?>[],
+        },
+      });
+      // Without Size/paintBounds properties, bounds are not extracted,
+      // so 'visible' is not set at all
+      expect(result.containsKey('visible'), false);
+    });
+
+    test('type uses description field directly', () {
+      final result = transformTree({
+        'valueId': 'v1',
+        'description': 'Text("Hello World")',
+      });
+      // type comes from description, not from widgetRuntimeType
+      expect(result['type'], 'Text("Hello World")');
+    });
+
+    test('handles singleChildScrollView as scrollable', () {
+      final result = transformTree({
+        'valueId': 'v1',
+        'description': 'SingleChildScrollView',
+        'children': <Object?>[
+          <String, Object?>{'valueId': 'v2', 'description': 'Column'},
+        ],
+      });
+      expect(result['inScrollable'], true);
+      final children = result['children'] as List;
+      expect((children[0] as Map)['inScrollable'], true);
+    });
+
+    test('child with null valueId gets null id', () {
+      final result = transformTree({
+        'valueId': 'v1',
+        'description': 'Column',
+        'children': <Object?>[
+          <String, Object?>{'description': 'NoValueId'},
+        ],
+      });
+      final children = result['children'] as List;
+      expect(children, hasLength(1));
+      expect((children[0] as Map)['id'], isNull);
+      expect((children[0] as Map)['type'], 'NoValueId');
+    });
   });
 
   group('flattenTree', () {
@@ -142,6 +268,37 @@ void main() {
       expect(flat[2]['type'], 'Button');
       // Flattened nodes should not have children key
       expect(flat[0].containsKey('children'), false);
+    });
+
+    test('flattens empty tree', () {
+      final tree = transformTree({
+        'valueId': 'v1',
+        'description': 'Container',
+      });
+      final flat = flattenTree(tree);
+      expect(flat, hasLength(1));
+      expect(flat[0]['type'], 'Container');
+    });
+
+    test('flattens deep nesting', () {
+      final tree = transformTree({
+        'valueId': 'v1',
+        'description': 'Column',
+        'children': <Object?>[
+          <String, Object?>{
+            'valueId': 'v2',
+            'description': 'Row',
+            'children': <Object?>[
+              <String, Object?>{'valueId': 'v3', 'description': 'Text'},
+              <String, Object?>{'valueId': 'v4', 'description': 'Icon'},
+            ],
+          },
+        ],
+      });
+      final flat = flattenTree(tree);
+      expect(flat, hasLength(4));
+      expect(flat[2]['type'], 'Text');
+      expect(flat[3]['type'], 'Icon');
     });
   });
 }

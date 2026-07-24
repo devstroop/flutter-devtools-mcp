@@ -5,15 +5,14 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:flutter_devtools_mcp/src/connection.dart';
 import 'package:flutter_devtools_mcp/src/selectors.dart';
-import 'package:flutter_devtools_mcp/src/tools/snapshot.dart';
-import 'package:flutter_devtools_mcp/src/tools/inspect.dart';
-import 'package:flutter_devtools_mcp/src/tools/tap.dart';
-import 'package:flutter_devtools_mcp/src/tools/screenshot.dart';
-import 'package:flutter_devtools_mcp/src/tools/hot_reload.dart';
-import 'package:flutter_devtools_mcp/src/tools/evaluate.dart';
-import 'package:flutter_devtools_mcp/src/tools/type_text.dart';
-import 'package:flutter_devtools_mcp/src/tools/scroll.dart';
-import 'package:flutter_devtools_mcp/src/tools/press_back.dart';
+import 'package:flutter_devtools_mcp/src/tools/inspect/widget_tree.dart';
+import 'package:flutter_devtools_mcp/src/tools/inspect/inspect.dart';
+import 'package:flutter_devtools_mcp/src/tools/interact/tap.dart';
+import 'package:flutter_devtools_mcp/src/tools/interact/screenshot.dart';
+import 'package:flutter_devtools_mcp/src/tools/dev/hot_reload.dart';
+import 'package:flutter_devtools_mcp/src/tools/interact/type_text.dart';
+import 'package:flutter_devtools_mcp/src/tools/interact/scroll.dart';
+import 'package:flutter_devtools_mcp/src/tools/interact/navigate.dart';
 
 /// Integration tests for flutter_devtools_mcp.
 ///
@@ -70,7 +69,7 @@ void main() {
       expect(tree, isNotNull);
       final nodeId = tree!['id'] as String;
 
-      final detail = await inspectImpl(connection, nodeId);
+      final detail = await inspectImpl(connection, nodeId: nodeId);
       expect(detail['id'], isNotNull);
       expect(detail['type'], isA<String>());
     });
@@ -127,20 +126,6 @@ void main() {
     });
   });
 
-  group('evaluate', () {
-    test('evaluates simple expression', () async {
-      final result = await evaluateImpl(connection, '1 + 1');
-      expect(result['status'], 'success');
-      expect(result['value'], '2');
-    });
-
-    test('evaluates string expression', () async {
-      final result = await evaluateImpl(connection, '"hello".toUpperCase()');
-      expect(result['status'], 'success');
-      expect(result['value'], 'HELLO');
-    });
-  });
-
   group('hot_reload', () {
     test('triggers reload successfully', () async {
       final result = await hotReloadImpl(connection);
@@ -184,9 +169,9 @@ void main() {
     });
   });
 
-  group('press_back', () {
+  group('navigate', () {
     test('returns success even when no route to pop', () async {
-      final result = await pressBackImpl(connection);
+      final result = await navigateImpl(connection, action: 'pop');
       expect(result['status'], 'success');
     });
   });
