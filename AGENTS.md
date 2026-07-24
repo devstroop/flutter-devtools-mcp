@@ -22,9 +22,8 @@ MCP server for Flutter UI automation via VM Service extensions.
 
 | Tool | What it does |
 |---|---|
-| `connect` | Manual: pass `vmServiceUrl` from `flutter run` output |
-| `flutter_run` | Auto: starts `flutter run --debug`, captures URL, connects |
-| `list_apps` | Show registry of known apps (persists across restarts) |
+| `attach` | Manual: pass `vmServiceUrl` from `flutter run` output |
+| `launch` | Auto: starts `flutter run --debug`, captures URL, connects |
 | `status` | Check if currently connected |
 | `disconnect` | Close connection and kill managed `flutter run` process |
 
@@ -38,22 +37,17 @@ If the server is started with `--vm-service-url URL`, it auto-connects at startu
 
 | Tool | What it does |
 |---|---|
-| `connect` | Connect via VM Service URL |
+| `attach` | Connect via VM Service URL |
 | `disconnect` | Close connection, kill managed process |
 | `status` | Check connection state |
-| `list_apps` | Show registry of known apps |
-| `flutter_run` | Start and auto-connect |
+| `launch` | Start `flutter run --debug` and auto-connect |
 
 ### 🔍 Inspection
 
 | Tool | What it does |
 |---|---|
 | `widget_tree` | Full widget tree as JSON (types, labels, keys, bounds, children) |
-| `inspect` | Deep properties of one widget node by ID |
-| `get_parent_chain` | Ancestor chain from node to root |
-| `get_render_tree` | Render object tree as text (layout, constraints) |
-| `get_layer_tree` | Compositing layer tree (diagnose saveLayer/opacity) |
-| `dump_semantics` | Accessibility/semantics tree |
+| `inspect` | Deep properties by nodeId or selector; optional `property` param returns a single value |
 
 ### 👆 Interaction
 
@@ -62,8 +56,18 @@ If the server is started with `--vm-service-url URL`, it auto-connects at startu
 | `tap` | Tap widget by selector |
 | `type_text` | Focus field and enter text |
 | `scroll` | Scroll in a direction |
+| `long_press` | Long press for context menus, tooltips, reorder |
+| `drag` | Drag-and-drop between widgets or by offset |
 | `press_back` | Pop navigator route |
 | `screenshot` | Capture PNG image |
+| `navigate` | Push a named route onto the navigator |
+
+### ⏳ Waiting
+
+| Tool | What it does |
+|---|---|
+| `wait_for` | Wait for widget condition (visible, exists, gone) |
+| `wait_until_settlement` | Wait for animations/frame callbacks to complete |
 
 ### ⚙️ Development
 
@@ -74,7 +78,6 @@ If the server is started with `--vm-service-url URL`, it auto-connects at startu
 | `evaluate` | Run arbitrary Dart expression |
 | `get_errors` | Get Flutter framework errors |
 | `get_logs` | Capture stdout/stderr/log() output |
-| `get_memory` | Heap and external memory usage |
 
 ### 🎨 Theme & Platform
 
@@ -82,22 +85,14 @@ If the server is started with `--vm-service-url URL`, it auto-connects at startu
 |---|---|
 | `toggle_dark_mode` | Light/dark mode |
 | `toggle_platform` | Override target platform (ios, android, etc.) |
-| `toggle_debug_paint` | Widget boundary overlay |
-| `toggle_repaint_rainbow` | Repaint rainbow overlay |
 | `toggle_slow_animations` | Slow down / restore animations |
-| `toggle_performance_overlay` | Frame timing graphs |
-| `track_rebuilds` | Widget rebuild tracking |
-| `track_repaints` | Repaint tracking |
 
 ## Recommended Workflows
 
 ### 🚀 Quick start a Flutter app
 
 ```
-# Any of these work:
 launch(platform: "macos", workingDirectory: "/path/to/project")
-flutter_run(platform: "macos", workingDirectory: "/path/to/project")
-run(platform: "macos", workingDirectory: "/path/to/project")
 
 → Server starts flutter run --debug, captures URL, connects
 → Ready for inspection in ~30-60s
@@ -107,6 +102,12 @@ run(platform: "macos", workingDirectory: "/path/to/project")
 
 3. tap(selector: "semantics:Submit")
    → Interact with a widget
+
+4. wait_until_settlement()
+   → Let animations finish
+
+5. screenshot()
+   → Capture visual state
 ```
 
 ### 🔍 Manual connect (app already running)
@@ -114,7 +115,7 @@ run(platform: "macos", workingDirectory: "/path/to/project")
 ```
 1. User runs flutter run --debug in terminal
 2. User copies the VM Service URL
-3. connect(vmServiceUrl: "http://127.0.0.1:54321/abc123=/")
+3. attach(vmServiceUrl: "http://127.0.0.1:54321/abc123=/")
 4. widget_tree() → inspect → interact
 ```
 

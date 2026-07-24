@@ -1,24 +1,19 @@
 import 'package:logging/logging.dart';
 
-import '../connection.dart';
-import '../current_connection.dart';
-import '../mcp_transport.dart';
-import '../selectors.dart';
-import '../actions.dart' as actions;
-import '../retry.dart';
+import '../../connection.dart';
+import '../../current_connection.dart';
+import '../../mcp_transport.dart';
+import '../../selectors.dart';
+import '../../actions.dart' as actions;
+import '../../retry.dart';
 
 final _log = Logger('Scroll');
 
-/// MCP tool: scroll
-///
-/// Scroll a scrollable widget in a direction.
 Future<Map<String, Object?>> scrollImpl(
   FlutterConnection connection,
   String selectorStr,
-  String direction, // 'up', 'down', 'left', 'right'
-  {
-  double amount = 300.0,
-}) async {
+  String direction,
+  {double amount = 300.0}) async {
   final (dx, dy) = switch (direction) {
     'up' => (0.0, amount),
     'down' => (0.0, -amount),
@@ -45,18 +40,16 @@ Future<Map<String, Object?>> scrollImpl(
   }
 }
 
-/// Create an MCP [ToolDef] for scroll.
 ToolDef createScrollTool() {
   return ToolDef(
     name: 'scroll',
-    description: 'Scroll a scrollable widget in a given direction.',
+    description: 'Scroll a scrollable widget in a direction.',
     inputSchema: {
       'type': 'object',
       'properties': {
         'selector': {
           'type': 'string',
-          'description':
-              'CSS-style selector identifying the scrollable widget.',
+          'description': 'Widget selector for the scrollable widget.',
         },
         'direction': {
           'type': 'string',
@@ -65,7 +58,8 @@ ToolDef createScrollTool() {
         },
         'amount': {
           'type': 'number',
-          'description': 'Amount to scroll in logical pixels (default: 300).',
+          'description':
+              'Amount to scroll in logical pixels (default: 300).',
         },
       },
       'required': ['selector', 'direction'],

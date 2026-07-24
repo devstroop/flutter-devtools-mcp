@@ -1,14 +1,11 @@
 import 'package:logging/logging.dart';
 
-import '../connection.dart';
-import '../current_connection.dart';
-import '../mcp_transport.dart';
+import '../../connection.dart';
+import '../../current_connection.dart';
+import '../../mcp_transport.dart';
 
 final _log = Logger('ToggleDarkMode');
 
-/// MCP tool: toggle_dark_mode
-///
-/// Toggle between light and dark mode using the Flutter brightness override.
 Future<Map<String, Object?>> toggleDarkModeImpl(
   FlutterConnection connection,
   bool enable,
@@ -47,7 +44,7 @@ ToolDef createToggleDarkModeTool() {
       'properties': {
         'enable': {
           'type': 'boolean',
-          'description': 'true for dark mode, false for light mode'
+          'description': 'true for dark mode, false for light mode',
         },
       },
       'required': ['enable'],

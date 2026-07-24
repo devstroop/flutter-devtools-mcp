@@ -38,14 +38,12 @@ These extensions are registered by the Flutter framework (not DevTools). Any Web
 ### Connection Management
 
 The server maintains a **single active connection** via `CurrentConnection` singleton.
-A **persistent registry** (`~/.flutter_devtools_mcp/registry.json`) saves known VM Service URLs.
 
 | Tool | Mechanism |
 |---|---|
-| `connect` | `vmServiceConnectUri()` WebSocket handshake → isolate discovery → root library resolution |
+| `attach` | `vmServiceConnectUri()` WebSocket handshake → isolate discovery → root library resolution |
 | `disconnect` | `_service.dispose()` + `ManagedFlutterRun.kill()` |
-| `flutter_run` | `Process.start('flutter run --debug')` → stdout/stderr capture (regex) → `connect()` |
-| `list_apps` | Reads registry file, returns all entries with connection status |
+| `launch` | `Process.start('flutter run --debug')` → stdout/stderr capture (regex) → connect |
 | `status` | Checks `CurrentConnection.isConnected` |
 
 #### ManagedFlutterRun
@@ -63,8 +61,7 @@ The `flutter_run` tool spawns a child `flutter run --debug` process:
 #### Auto-connect on Startup
 
 `--vm-service-url URL` flag auto-connects at startup. Without the flag, the server
-tries previously active registry entries (most recent first, 5s timeout per candidate).
-Candidates are deduplicated. Registry registration is best-effort.
+starts with no connection and waits for a tool call (`attach` or `launch`).
 
 ### Act Layer — `evaluate()` gesture injection
 
@@ -95,17 +92,8 @@ Captures the current render tree as PNG bytes.
    └── access Element → RenderBox → localToGlobal(Offset.zero) + size
    └── compute center point
 
-3. Actionability check
-   ├── visible? (not offstage, not zero-size)
-   ├── hit-testable? (always true in v1 — v2: RenderView.hitTest)
-   ├── within viewport?
-   └── enabled? (check onPressed != null via evaluate)
-
-4. Execute
+3. Execute
    └── evaluate() → handlePointerEvent(PointerDownEvent + PointerUpEvent at center)
-
-5. Trace
-   └── log { action, selector, resolved_node, bounds, timestamp, result }
 ```
 
 ### Tool Call: `widget_tree()` (formerly `snapshot()`)
@@ -147,20 +135,17 @@ Source data:
 
 ```
 1. MCP server starts
-2. Load persistent registry from disk
-3. Auto-connect (if `--vm-service-url` flag or active registry entries exist)
-4. Listen for MCP tool calls via stdin JSON-RPC
-5. On `connect` / `flutter_run`:
+2. Auto-connect (if `--vm-service-url` flag provided)
+3. Listen for MCP tool calls via stdin JSON-RPC
+4. On `attach` / `launch`:
    a. Connect to VM Service WebSocket
    b. Discover Flutter isolate (main)
    c. Register in CurrentConnection singleton
-   d. Persist URL to registry
-6. On each tool call: fresh query → resolve → act → respond
-7. On `disconnect`:
-   a. Mark URL as disconnected in registry
-   b. Close WebSocket (`_service.dispose()`)
-   c. Kill managed flutter run process (if any)
-8. On process exit (`SIGINT`/`SIGTERM`): mark all registry entries inactive, exit
+5. On each tool call: fresh query → resolve → act → respond
+6. On `disconnect`:
+   a. Close WebSocket (`_service.dispose()`)
+   b. Kill managed flutter run process (if any)
+7. On process exit (`SIGINT`/`SIGTERM`): disconnect, exit
 ```
 
 ## Constraints

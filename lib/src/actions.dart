@@ -7,7 +7,6 @@ import 'selectors.dart';
 
 final _log = Logger('Actions');
 
-/// Screen-space bounds for a resolved node.
 class NodeBounds {
   final double x;
   final double y;
@@ -26,25 +25,18 @@ class NodeBounds {
   Map<String, Object?> toJson() => {'x': x, 'y': y, 'w': width, 'h': height};
 }
 
-/// Get screen-space bounds for a resolved node.
-///
-/// Uses `WidgetInspectorService.instance.toObject()` via evaluate() to
-/// access the actual Element, then calls `localToGlobal` on its RenderBox.
 Future<NodeBounds> getBounds(
     FlutterConnection connection, ResolvedNode node) async {
   _log.fine('Getting bounds for ${node.id}');
 
-  // Primary strategy: use evaluate() to get bounds via WidgetInspectorService.
-  // The inspector stores objects by (valueId, objectGroup). We use the MCP
-  // object group to retrieve the Element and query its RenderBox.
   final objectGroup = 'mcp-bounds';
 
-  // Ensure the object is in the group by fetching a detail subtree
   await connection.callInspector(
     'getDetailsSubtree',
     {'objectGroup': objectGroup, 'arg': node.id, 'subtreeDepth': '0'},
   );
 
+  // Primary: evaluate-based path via WidgetInspectorService
   try {
     final expr = '(() { '
         'final obj = WidgetInspectorService.instance.toObject("${node.id}", "$objectGroup"); '
@@ -70,8 +62,36 @@ Future<NodeBounds> getBounds(
     _log.fine('evaluate bounds failed: $e');
   }
 
-  // Fallback: try getLayoutExplorerNode for at least the size
-  return _getBoundsFromLayoutExplorer(connection, node);
+  // Fallback: extract size from getDetailsSubtree render object properties
+  try {
+    final detail = await connection.callInspector(
+      'getDetailsSubtree',
+      {'objectGroup': 'mcp-bounds-fb', 'arg': node.id, 'subtreeDepth': '2'},
+    );
+
+    final ro = detail['renderObject'] as Map<String, Object?>?;
+    if (ro != null) {
+      final props = ro['properties'] as List<Object?>?;
+      if (props != null) {
+        final bounds = _extractBoundsFromProperties(props);
+        if (bounds != null) return bounds;
+      }
+    }
+
+    // Also check top-level properties
+    final props = detail['properties'] as List<Object?>?;
+    if (props != null) {
+      final bounds = _extractBoundsFromProperties(props);
+      if (bounds != null) return bounds;
+    }
+  } catch (e) {
+    _log.fine('Fallback bounds failed: $e');
+  }
+
+  throw StateError(
+    'Could not determine screen bounds for node ${node.id} (${node.type}). '
+    'The widget may not have a RenderBox or may be offstage.',
+  );
 }
 
 /// Extract bounds from render object properties returned by getDetailsSubtree.
@@ -89,7 +109,6 @@ NodeBounds? _extractBoundsFromProperties(List<Object?> properties) {
 
       switch (name) {
         case 'size':
-          // Size(375.0, 48.0)
           final sizeMatch =
               RegExp(r'Size\(([\d.]+),\s*([\d.]+)\)').firstMatch(desc);
           if (sizeMatch != null) {
@@ -98,7 +117,6 @@ NodeBounds? _extractBoundsFromProperties(List<Object?> properties) {
           }
         case 'offset':
         case 'paintOffset':
-          // Offset(120.0, 540.0)
           final offsetMatch =
               RegExp(r'Offset\(([\d.]+),\s*([\d.]+)\)').firstMatch(desc);
           if (offsetMatch != null) {
@@ -107,7 +125,6 @@ NodeBounds? _extractBoundsFromProperties(List<Object?> properties) {
           }
         case 'paintBounds':
         case 'semanticBounds':
-          // Rect.fromLTWH(0.0, 0.0, 375.0, 48.0)
           final rectMatch = RegExp(
             r'Rect\.fromLTWH\(([\d.]+),\s*([\d.]+),\s*([\d.]+),\s*([\d.]+)\)',
           ).firstMatch(desc);
@@ -127,161 +144,9 @@ NodeBounds? _extractBoundsFromProperties(List<Object?> properties) {
   return null;
 }
 
-/// Fallback: use getLayoutExplorerNode for size (position defaults to 0,0).
-Future<NodeBounds> _getBoundsFromLayoutExplorer(
-  FlutterConnection connection,
-  ResolvedNode node,
-) async {
-  try {
-    final data = await connection.callInspector(
-      'getLayoutExplorerNode',
-      {
-        'objectGroup': 'mcp-bounds',
-        'id': node.id,
-        'subtreeDepth': '1',
-      },
-    );
-
-    // Check top-level size field
-    final sizeStr = data['size'] as String?;
-    if (sizeStr != null) {
-      final sizeMatch =
-          RegExp(r'Size\(([\d.]+),\s*([\d.]+)\)').firstMatch(sizeStr);
-      if (sizeMatch != null) {
-        return NodeBounds(
-          x: 0,
-          y: 0,
-          width: double.parse(sizeMatch.group(1)!),
-          height: double.parse(sizeMatch.group(2)!),
-        );
-      }
-    }
-
-    // Check renderObject properties
-    final ro = data['renderObject'] as Map<String, Object?>?;
-    if (ro != null) {
-      final roProps = ro['properties'] as List<Object?>?;
-      if (roProps != null) {
-        final bounds = _extractBoundsFromProperties(roProps);
-        if (bounds != null) return bounds;
-      }
-    }
-  } catch (e) {
-    _log.fine('getLayoutExplorerNode failed: $e');
-  }
-
-  throw StateError(
-    'Could not determine screen bounds for node ${node.id} (${node.type}). '
-    'The widget may not have a RenderBox or may be offstage.',
-  );
-}
-
-/// Actionability checks before performing an action on a node.
-class ActionabilityResult {
-  final bool visible;
-  final bool hitTestable;
-  final bool inViewport;
-  final bool enabled;
-
-  ActionabilityResult({
-    required this.visible,
-    required this.hitTestable,
-    required this.inViewport,
-    required this.enabled,
-  });
-
-  bool get actionable => visible && hitTestable && inViewport && enabled;
-
-  String get reason {
-    if (!visible) return 'Node is not visible (offstage or zero-size)';
-    if (!hitTestable) return 'Node is obscured by an overlay';
-    if (!inViewport) return 'Node is outside the viewport';
-    if (!enabled) return 'Node is disabled';
-    return 'actionable';
-  }
-}
-
-/// Check if a node is actionable.
-///
-/// Verifies that the node has non-zero size, is within the screen viewport,
-/// and is not disabled.
-Future<ActionabilityResult> checkActionability(
-  FlutterConnection connection,
-  ResolvedNode node,
-  NodeBounds bounds,
-) async {
-  // Check visible: non-zero size
-  final visible = bounds.width > 0 && bounds.height > 0;
-
-  // Check in viewport: bounds intersect screen
-  // Get screen size via evaluate
-  var inViewport = true;
-  try {
-    final screenResult = await connection.evaluate(
-      'WidgetsBinding.instance.renderViews.first.size.toString()',
-    );
-    final screenStr = screenResult.valueAsString;
-    if (screenStr != null) {
-      final sizeMatch =
-          RegExp(r'Size\(([\d.]+),\s*([\d.]+)\)').firstMatch(screenStr);
-      if (sizeMatch != null) {
-        final screenW = double.parse(sizeMatch.group(1)!);
-        final screenH = double.parse(sizeMatch.group(2)!);
-        // Node is out of viewport if entirely outside screen
-        inViewport = bounds.x + bounds.width > 0 &&
-            bounds.y + bounds.height > 0 &&
-            bounds.x < screenW &&
-            bounds.y < screenH;
-      }
-    }
-  } catch (e) {
-    _log.fine('Screen size check failed, assuming in viewport: $e');
-  }
-
-  // Check enabled state via node details
-  var enabled = true;
-  try {
-    final detail = await connection.callInspector(
-      'getDetailsSubtree',
-      {
-        'objectGroup': 'mcp-actionability',
-        'arg': node.id,
-        'subtreeDepth': '0',
-      },
-    );
-    final props = detail['properties'] as List<Object?>?;
-    if (props != null) {
-      for (final prop in props) {
-        if (prop is Map<String, Object?>) {
-          final name = prop['name'] as String?;
-          final val = prop['description'] as String?;
-          if ((name == 'enabled' || name == 'onPressed' || name == 'onTap') &&
-              (val == 'null' || val == 'false')) {
-            enabled = false;
-            break;
-          }
-        }
-      }
-    }
-  } catch (e) {
-    _log.fine('Enabled check failed, assuming enabled: $e');
-  }
-
-  return ActionabilityResult(
-    visible: visible,
-    hitTestable:
-        true, // v2: overlay hit-test detection via hitTest() on RenderView
-    inViewport: inViewport,
-    enabled: enabled,
-  );
-}
-
-/// Tap at the center of a resolved node's bounds using Flutter Driver protocol.
 Future<void> tap(FlutterConnection connection, NodeBounds bounds) async {
   _log.info('Tap at (${bounds.centerX}, ${bounds.centerY})');
 
-  // Use evaluate() to inject a tap gesture at the coordinates.
-  // This uses the GestureBinding to simulate a pointer event sequence.
   await connection.evaluate(
     '() { '
     'final binding = WidgetsBinding.instance; '
@@ -293,14 +158,10 @@ Future<void> tap(FlutterConnection connection, NodeBounds bounds) async {
   );
 }
 
-/// Enter text at the currently focused input field.
-///
-/// Uses the test text input channel to inject text into the focused field.
 Future<void> enterText(FlutterConnection connection, String text) async {
   _log.info(
       'Enter text: "${text.length > 20 ? '${text.substring(0, 20)}...' : text}"');
 
-  // Escape the text for embedding in Dart source — must escape $, \, and '
   final escaped = text
       .replaceAll(r'\', r'\\')
       .replaceAll(r'$', r'\$')
@@ -310,14 +171,12 @@ Future<void> enterText(FlutterConnection connection, String text) async {
   try {
     result = await connection.evaluate(
       '() { '
-      // Strategy 1: Get controller from the focused widget via dynamic access
       "final controller = (primaryFocus?.context?.widget as dynamic)?.controller as TextEditingController?; "
       'if (controller != null) { '
       "  controller.text = '$escaped'; "
       "  controller.selection = TextSelection.collapsed(offset: controller.text.length); "
       "  return 'ok'; "
       '} '
-      // Strategy 2: Walk the focus tree to find EditableText
       'Element? target; '
       'primaryFocus?.context?.visitAncestorElements((e) { '
       '  if (e.widget is EditableText) { target = e; return false; } '
@@ -335,13 +194,12 @@ Future<void> enterText(FlutterConnection connection, String text) async {
   } catch (e) {
     throw StateError('No focused text field found. Tap a text field first.');
   }
-  final value = result.valueAsString;
-  if (value == null || value == 'null' || value == 'no-controller') {
+  final val = result.valueAsString;
+  if (val == null || val == 'null' || val == 'no-controller') {
     throw StateError('No focused text field found. Tap a text field first.');
   }
 }
 
-/// Scroll a scrollable widget by injecting a pointer drag gesture.
 Future<void> scroll(
   FlutterConnection connection,
   NodeBounds bounds, {
@@ -355,7 +213,6 @@ Future<void> scroll(
   final stepDx = dx / steps;
   final stepDy = dy / steps;
 
-  // Inject a pointer drag gesture sequence
   await connection.evaluate(
     '() { '
     'final binding = WidgetsBinding.instance; '
@@ -371,7 +228,6 @@ Future<void> scroll(
   );
 }
 
-/// Press the system back button / pop the navigator.
 Future<void> pressBack(FlutterConnection connection) async {
   _log.info('Press back');
 

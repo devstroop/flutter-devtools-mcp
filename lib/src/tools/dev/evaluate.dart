@@ -1,15 +1,11 @@
 import 'package:logging/logging.dart';
 
-import '../connection.dart';
-import '../current_connection.dart';
-import '../mcp_transport.dart';
+import '../../connection.dart';
+import '../../current_connection.dart';
+import '../../mcp_transport.dart';
 
 final _log = Logger('Evaluate');
 
-/// MCP tool impl: evaluate
-///
-/// Evaluate a Dart expression in the running app's main isolate.
-/// Returns the string representation of the result.
 Future<Map<String, Object?>> evaluateImpl(
   FlutterConnection connection,
   String expression,
@@ -32,13 +28,14 @@ Future<Map<String, Object?>> evaluateImpl(
 ToolDef createEvaluateTool() {
   return ToolDef(
     name: 'evaluate',
-    description: 'Evaluate a Dart expression in the running app.',
+    description: 'Evaluate a Dart expression in the running app\'s main isolate. '
+        'Can read state, call methods, or inject code.',
     inputSchema: {
       'type': 'object',
       'properties': {
         'expression': {
           'type': 'string',
-          'description': 'Dart expression to evaluate'
+          'description': 'Dart expression to evaluate',
         },
       },
       'required': ['expression'],

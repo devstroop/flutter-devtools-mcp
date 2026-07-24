@@ -159,16 +159,6 @@ This approach requires zero app-side code and works with any Flutter debug app. 
 
 ---
 
-## DD-14: Persistent registry for VM Service URLs
-
-**Decision:** Save connected URLs to `~/.flutter_devtools_mcp/registry.json`.
-
-**Rationale:** Enables auto-reconnect across server restarts. The registry is purely informational — entries are not required for operation. Registration is best-effort (failures logged but never propagated). The `list_apps` tool exposes the registry to agents so they can reconnect without scanning logs.
-
-**Storage format:** JSON array of `RegistryEntry` objects with `vmServiceUrl`, `projectPath`, `firstSeen`, `lastSeen`, and `isActive` flag.
-
----
-
 ## DD-15: Token masking in logs
 
 **Decision:** VM Service auth tokens are masked in all log output.

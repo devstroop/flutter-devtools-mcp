@@ -1,12 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import '../current_connection.dart';
-import '../mcp_transport.dart';
-import '../registry.dart';
-import '../managed_run.dart';
+import '../../current_connection.dart';
+import '../../mcp_transport.dart';
+import '../../managed_run.dart';
 
-/// Shared handler for all run/launch tool aliases.
 Future<Map<String, dynamic>> _runHandler(Map<String, dynamic> args) async {
   final platform = args['platform'] as String?;
   if (platform == null || platform.isEmpty) {
@@ -35,13 +33,6 @@ Future<Map<String, dynamic>> _runHandler(Map<String, dynamic> args) async {
       platform: platform,
     );
     await CurrentConnection.set(conn);
-    // Registry persistence is best-effort — a failure here should not
-    // cause the connection to be dropped.
-    try {
-      Registry.instance.register(conn.vmServiceUrl);
-    } catch (e) {
-      stderr.writeln('[flutter_run] Failed to register URL: $e');
-    }
     return {
       'content': [
         {
@@ -68,60 +59,52 @@ Future<Map<String, dynamic>> _runHandler(Map<String, dynamic> args) async {
   }
 }
 
-/// MCP tool: launch (canonical name)
-///
-/// Start a Flutter app in debug mode and auto-connect to its VM Service.
 ToolDef createLaunchTool() {
   return ToolDef(
     name: 'launch',
     description: 'Start a Flutter app in debug mode and auto-connect. '
         'Runs `flutter run --debug` for the given platform, captures the '
-        'VM Service URL automatically, and connects. '
-        'Aliases: run, flutter_run.',
+        'VM Service URL automatically, and connects.',
     inputSchema: _inputSchema(),
     handler: _runHandler,
   );
 }
 
-/// MCP tool: run (alias for launch)
 ToolDef createRunTool() {
   return ToolDef(
     name: 'run',
-    description: 'Start a Flutter app in debug mode and auto-connect. '
-        'Alias for launch.',
+    description: 'Deprecated alias for launch — start a Flutter app in '
+        'debug mode and auto-connect.',
     inputSchema: _inputSchema(),
     handler: _runHandler,
   );
 }
 
-/// MCP tool: flutter_run (alias for launch)
 ToolDef createFlutterRunTool() {
   return ToolDef(
     name: 'flutter_run',
-    description: 'Start a Flutter app in debug mode and auto-connect. '
-        'Alias for launch.',
+    description: 'Deprecated alias for launch — start a Flutter app in '
+        'debug mode and auto-connect.',
     inputSchema: _inputSchema(),
     handler: _runHandler,
   );
 }
 
-/// MCP tool: launch_app (alias for launch)
 ToolDef createLaunchAppTool() {
   return ToolDef(
     name: 'launch_app',
-    description: 'Start a Flutter app in debug mode and auto-connect. '
-        'Alias for launch.',
+    description: 'Deprecated alias for launch — start a Flutter app in '
+        'debug mode and auto-connect.',
     inputSchema: _inputSchema(),
     handler: _runHandler,
   );
 }
 
-/// MCP tool: start_app (alias for launch)
 ToolDef createStartAppTool() {
   return ToolDef(
     name: 'start_app',
-    description: 'Start a Flutter app in debug mode and auto-connect. '
-        'Alias for launch.',
+    description: 'Deprecated alias for launch — start a Flutter app in '
+        'debug mode and auto-connect.',
     inputSchema: _inputSchema(),
     handler: _runHandler,
   );

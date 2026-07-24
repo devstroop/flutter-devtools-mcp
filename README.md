@@ -50,22 +50,19 @@ Restart your editor / MCP client and the tools are ready.
 
 | Tool | Arguments | Description |
 |---|---|---|
-| `connect` | `vmServiceUrl` (required) | Connect via VM Service URL from `flutter run` output |
+| `attach` | `vmServiceUrl` (required) | Connect via VM Service URL from `flutter run` output |
 | `disconnect` | — | Close connection, kill managed `flutter run` if any |
 | `status` | — | `{"connected": true/false}` |
-| `list_apps` | — | List all apps in the persistent registry with connection status |
-| `flutter_run` | `platform` (required), `workingDirectory` | Start and auto-connect in one step |
+| `launch` | `platform` (required), `workingDirectory` | Start `flutter run --debug` and auto-connect in one step |
+
+Deprecated aliases (kept for backward compatibility): `connect` → `attach`, `run`/`flutter_run`/`launch_app`/`start_app` → `launch`.
 
 ### Inspection
 
 | Tool | Arguments | Description |
 |---|---|---|
 | `widget_tree` | — | Full widget tree as JSON (types, labels, keys, bounds, children) |
-| `inspect` | `nodeId` (required) | Deep properties of one widget node |
-| `get_parent_chain` | `nodeId` (required) | Ancestor chain from node to root |
-| `get_render_tree` | — | Render object tree as text (layout, constraints, sizes) |
-| `get_layer_tree` | — | Compositing layer tree — diagnose saveLayer/opacity overhead |
-| `dump_semantics` | — | Accessibility/semantics tree in traversal order |
+| `inspect` | `nodeId` or `selector`, optional `property` | Deep properties by nodeId or selector; filter to one value with `property` |
 
 ### Interaction
 
@@ -74,8 +71,18 @@ Restart your editor / MCP client and the tools are ready.
 | `tap` | `selector` (required) | Tap widget by selector |
 | `type_text` | `selector` (required), `text` (required) | Focus field and enter text |
 | `scroll` | `selector` (required), `direction`, `amount` | Scroll a scrollable widget |
+| `long_press` | `selector` (required), `duration` | Long press for context menus |
+| `drag` | `selector` (required), `targetSelector` or `dx`/`dy` | Drag-and-drop gesture |
 | `press_back` | — | Pop the top navigator route |
 | `screenshot` | — | Capture screen as base64 PNG |
+| `navigate` | `route` (required), `arguments` | Push a named route |
+
+### Waiting
+
+| Tool | Arguments | Description |
+|---|---|---|
+| `wait_for` | `selector` (required), `condition`, `timeout` | Wait for widget condition (visible, exists, gone) |
+| `wait_until_settlement` | `timeout` | Wait for animations/frame callbacks to complete |
 
 ### Development
 
@@ -84,22 +91,12 @@ Restart your editor / MCP client and the tools are ready.
 | `hot_reload` | — | Apply code changes, preserve state |
 | `hot_restart` | — | Full restart, reset app state |
 | `evaluate` | `expression` (required) | Run arbitrary Dart expression in the app |
-| `get_errors` | — | Get Flutter framework errors (build errors, flex overflows, etc.) |
-| `get_logs` | — | Capture recent stdout/stderr/log() output |
-| `get_memory` | — | Heap and external memory usage of the main isolate |
 
 ### Theme & Platform
 
 | Tool | Arguments | Description |
 |---|---|---|
 | `toggle_dark_mode` | `enable` (bool) | Switch between light and dark mode |
-| `toggle_platform` | `platform` (required) | Override target platform (ios, android, etc.) |
-| `toggle_debug_paint` | `enable` (bool) | Widget boundary overlay |
-| `toggle_repaint_rainbow` | `enable` (bool) | Rotating color overlay on repaint |
-| `toggle_slow_animations` | `timeDilation` (double) | Slow down (5.0) or restore (1.0) animations |
-| `toggle_performance_overlay` | `enable` (bool) | Real-time frame timing graphs |
-| `track_rebuilds` | `enable` (bool) | Widget rebuild counts in inspector overlay |
-| `track_repaints` | `enable` (bool) | Repaint region highlighting |
 
 ---
 

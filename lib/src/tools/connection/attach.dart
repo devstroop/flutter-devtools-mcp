@@ -1,9 +1,6 @@
-import 'dart:io';
-
-import '../connection.dart';
-import '../current_connection.dart';
-import '../mcp_transport.dart';
-import '../registry.dart';
+import '../../connection.dart';
+import '../../current_connection.dart';
+import '../../mcp_transport.dart';
 
 /// Shared handler for attach/connect tools.
 Future<Map<String, dynamic>> _connectHandler(Map<String, dynamic> args) async {
@@ -29,18 +26,7 @@ Future<Map<String, dynamic>> _connectHandler(Map<String, dynamic> args) async {
   try {
     final conn = FlutterConnection(vmServiceUrl: url);
     await conn.connect();
-    // Set connection BEFORE registering so a failed set() doesn't
-    // leave a stale active entry in the registry.
     await CurrentConnection.set(conn);
-    // Registry persistence is best-effort — a failure here should not
-    // cause the connection to be dropped.
-    // Store the canonicalized URL (after normalization) so registry
-    // entries are always consistent.
-    try {
-      Registry.instance.register(conn.vmServiceUrl);
-    } catch (e) {
-      stderr.writeln('[flutter_devtools_mcp] Failed to register URL: $e');
-    }
     return {
       'content': [
         {
@@ -75,9 +61,6 @@ Map<String, Object?> _connectInputSchema() => {
       'required': ['vmServiceUrl'],
     };
 
-/// MCP tool: attach (canonical name)
-///
-/// Connect to a running Flutter debug app via its VM Service URL.
 ToolDef createAttachTool() {
   return ToolDef(
     name: 'attach',
@@ -87,19 +70,17 @@ ToolDef createAttachTool() {
         '"A Dart VM Service is available at: http://127.0.0.1:PORT/TOKEN=/" '
         'in the terminal, copy that EXACT http:// URL (with the token) '
         'and pass it as vmServiceUrl. '
-        'Auto-normalizes http:// to ws:// and appends /ws. '
-        'Alias: connect.',
+        'Auto-normalizes http:// to ws:// and appends /ws.',
     inputSchema: _connectInputSchema(),
     handler: _connectHandler,
   );
 }
 
-/// MCP tool: connect (alias for attach)
 ToolDef createConnectTool() {
   return ToolDef(
     name: 'connect',
-    description: 'Connect to a running Flutter debug app. '
-        'Alias for attach.',
+    description: 'Deprecated alias for attach — connect to a running '
+        'Flutter debug app via its VM Service URL.',
     inputSchema: _connectInputSchema(),
     handler: _connectHandler,
   );
