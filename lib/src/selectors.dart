@@ -1,4 +1,5 @@
 import 'package:logging/logging.dart';
+import 'package:meta/meta.dart';
 
 import 'connection.dart';
 
@@ -143,8 +144,8 @@ Future<ResolvedNode> resolveSelector(
   );
 
   // 2. Collect all nodes from the summary tree
-  final allNodes = <_FlatNode>[];
-  _collectNodes(tree, allNodes);
+  final allNodes = <FlatNode>[];
+  collectNodes(tree, allNodes);
 
   // 3. Resolve based on selector tier
   final matches = <ResolvedNode>[];
@@ -153,7 +154,7 @@ Future<ResolvedNode> resolveSelector(
     case SelectorTier.key:
       // Keys are embedded in the description field: "WidgetType-[<'key_value'>]"
       for (final n in allNodes) {
-        final key = _extractKeyFromDescription(n.description);
+        final key = extractKeyFromDescription(n.description);
         if (key != null && key == selector.value) {
           matches.add(ResolvedNode(
             id: n.valueId,
@@ -243,14 +244,15 @@ Future<ResolvedNode> resolveSelector(
 }
 
 /// Lightweight representation of a summary tree node.
-class _FlatNode {
+@visibleForTesting
+class FlatNode {
   final String valueId;
   final String description;
   final String widgetType;
   final String? firstChildId;
   final String? firstChildType;
 
-  _FlatNode({
+  FlatNode({
     required this.valueId,
     required this.description,
     required this.widgetType,
@@ -260,14 +262,15 @@ class _FlatNode {
 }
 
 /// Flatten the summary tree into a list of nodes.
-void _collectNodes(Map<String, Object?> node, List<_FlatNode> out) {
+@visibleForTesting
+void collectNodes(Map<String, Object?> node, List<FlatNode> out) {
   final valueId = node['valueId'] as String?;
   if (valueId == null) {
     // Skip nodes without IDs, but still recurse into children
     final children = node['children'] as List<Object?>?;
     if (children != null) {
       for (final child in children) {
-        if (child is Map<String, Object?>) _collectNodes(child, out);
+        if (child is Map<String, Object?>) collectNodes(child, out);
       }
     }
     return;
@@ -288,7 +291,7 @@ void _collectNodes(Map<String, Object?> node, List<_FlatNode> out) {
     }
   }
 
-  out.add(_FlatNode(
+  out.add(FlatNode(
     valueId: valueId,
     description: description,
     widgetType: widgetType,
@@ -299,7 +302,7 @@ void _collectNodes(Map<String, Object?> node, List<_FlatNode> out) {
   // Recurse
   if (children != null) {
     for (final child in children) {
-      if (child is Map<String, Object?>) _collectNodes(child, out);
+      if (child is Map<String, Object?>) collectNodes(child, out);
     }
   }
 }
@@ -321,7 +324,7 @@ Future<String?> _fetchSemanticsLabel(
         final name = prop['name'] as String?;
         if (name == 'label' || name == 'semanticLabel') {
           // Prefer 'value' (clean string) over 'description' (may have wrapping quotes)
-          return (prop['value'] ?? _unquote(prop['description']))?.toString();
+          return (prop['value'] ?? unquote(prop['description']))?.toString();
         }
       }
     }
@@ -347,7 +350,7 @@ Future<String?> _fetchTextData(
       if (prop is Map<String, Object?>) {
         final name = prop['name'] as String?;
         if (name == 'data' || name == 'text') {
-          return (prop['value'] ?? _unquote(prop['description']))?.toString();
+          return (prop['value'] ?? unquote(prop['description']))?.toString();
         }
       }
     }
@@ -359,7 +362,8 @@ Future<String?> _fetchTextData(
 
 /// Strip wrapping double quotes from StringProperty description values.
 /// Flutter's DiagnosticsNode.toJSON() wraps string descriptions in quotes.
-Object? _unquote(Object? value) {
+@visibleForTesting
+Object? unquote(Object? value) {
   if (value is String &&
       value.length >= 2 &&
       value.startsWith('"') &&
@@ -370,7 +374,8 @@ Object? _unquote(Object? value) {
 }
 
 /// Extract a key value from a summary tree description like "ElevatedButton-[<'increment_btn'>]".
-String? _extractKeyFromDescription(String description) {
+@visibleForTesting
+String? extractKeyFromDescription(String description) {
   // Pattern: WidgetType-[<'key_value'>]
   final quoted = RegExp(r"\[<'(.+?)'>]").firstMatch(description);
   if (quoted != null) return quoted.group(1)!;

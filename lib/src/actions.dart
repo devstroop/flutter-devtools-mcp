@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:logging/logging.dart';
+import 'package:meta/meta.dart';
 import 'package:vm_service/vm_service.dart';
 
 import 'connection.dart';
@@ -73,7 +74,7 @@ Future<NodeBounds> getBounds(
     if (ro != null) {
       final props = ro['properties'] as List<Object?>?;
       if (props != null) {
-        final bounds = _extractBoundsFromProperties(props);
+        final bounds = extractBoundsFromProperties(props);
         if (bounds != null) return bounds;
       }
     }
@@ -81,7 +82,7 @@ Future<NodeBounds> getBounds(
     // Also check top-level properties
     final props = detail['properties'] as List<Object?>?;
     if (props != null) {
-      final bounds = _extractBoundsFromProperties(props);
+      final bounds = extractBoundsFromProperties(props);
       if (bounds != null) return bounds;
     }
   } catch (e) {
@@ -95,7 +96,8 @@ Future<NodeBounds> getBounds(
 }
 
 /// Extract bounds from render object properties returned by getDetailsSubtree.
-NodeBounds? _extractBoundsFromProperties(List<Object?> properties) {
+@visibleForTesting
+NodeBounds? extractBoundsFromProperties(List<Object?> properties) {
   double? width;
   double? height;
   double? x;

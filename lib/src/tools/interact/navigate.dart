@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:logging/logging.dart';
+import 'package:meta/meta.dart';
 
 import '../../connection.dart';
 import '../../current_connection.dart';
@@ -44,7 +45,7 @@ Future<Map<String, Object?>> navigateImpl(
       '() { '
       "final nav = Navigator.of(WidgetsBinding.instance.renderViewElement!.context, "
       'rootNavigator: true); '
-      "nav.pushNamed('${_escapeDartString(route)}', arguments: $argsExpr); "
+      "nav.pushNamed('${escapeDartString(route)}', arguments: $argsExpr); "
       "return 'ok'; "
       '}()',
     );
@@ -62,7 +63,8 @@ Future<Map<String, Object?>> navigateImpl(
   }
 }
 
-String _escapeDartString(String s) {
+@visibleForTesting
+String escapeDartString(String s) {
   return s
       .replaceAll(r'\', r'\\')
       .replaceAll(r"'", r"\'")
