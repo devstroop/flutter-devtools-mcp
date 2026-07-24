@@ -6,6 +6,7 @@ pubspec.lock
 # Debug artifacts (ad-hoc scripts, not part of the project)
 bin/debug_*.dart
 bin/probe_vm.dart
+bin/server.dill
 debug_tree.json
 
 # Compiled binaries (generated artifacts, platform-specific)
@@ -18,3 +19,4 @@ bin/flutter_devtools_mcp_server
 
 # OS
 .DS_Store
+vision/target/
