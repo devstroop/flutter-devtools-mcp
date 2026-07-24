@@ -75,13 +75,3 @@ ToolDef createAttachTool() {
     handler: _connectHandler,
   );
 }
-
-ToolDef createConnectTool() {
-  return ToolDef(
-    name: 'connect',
-    description: 'Deprecated alias for attach — connect to a running '
-        'Flutter debug app via its VM Service URL.',
-    inputSchema: _connectInputSchema(),
-    handler: _connectHandler,
-  );
-}

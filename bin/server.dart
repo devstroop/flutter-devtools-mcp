@@ -10,7 +10,6 @@ import 'package:flutter_devtools_mcp/src/mcp_transport.dart';
 import 'package:flutter_devtools_mcp/src/tools/connection/attach.dart';
 import 'package:flutter_devtools_mcp/src/tools/connection/disconnect.dart';
 import 'package:flutter_devtools_mcp/src/tools/connection/status.dart';
-import 'package:flutter_devtools_mcp/src/tools/connection/launch.dart';
 import 'package:flutter_devtools_mcp/src/tools/inspect/widget_tree.dart';
 import 'package:flutter_devtools_mcp/src/tools/inspect/inspect.dart';
 import 'package:flutter_devtools_mcp/src/tools/interact/tap.dart';
@@ -23,8 +22,14 @@ import 'package:flutter_devtools_mcp/src/tools/wait/wait_for.dart';
 import 'package:flutter_devtools_mcp/src/tools/wait/wait_until_settlement.dart';
 import 'package:flutter_devtools_mcp/src/tools/dev/hot_reload.dart';
 import 'package:flutter_devtools_mcp/src/tools/dev/hot_restart.dart';
-import 'package:flutter_devtools_mcp/src/tools/dev/evaluate.dart';
 import 'package:flutter_devtools_mcp/src/tools/dev/theme.dart';
+
+import 'package:flutter_devtools_mcp/src/tools/vision/read_screen.dart';
+import 'package:flutter_devtools_mcp/src/tools/vision/find_text.dart';
+import 'package:flutter_devtools_mcp/src/tools/vision/inspect_screen.dart';
+import 'package:flutter_devtools_mcp/src/tools/vision/ocr_engine.dart';
+
+import 'package:flutter_devtools_mcp/src/tools/diagnose/diagnose.dart';
 
 void main(List<String> args) async {
   Logger.root.onRecord.listen((r) {
@@ -63,7 +68,7 @@ void main(List<String> args) async {
   Future<void> autoConnect() async {
     if (vmServiceUrlArg == null || vmServiceUrlArg.isEmpty) {
       stderr.writeln(
-          '[flutter_devtools_mcp] No --vm-service-url provided. Use the attach or launch tool.');
+          '[flutter_devtools_mcp] No --vm-service-url provided. Use the attach tool to connect to a running Flutter app.');
       return;
     }
 
@@ -95,20 +100,17 @@ void main(List<String> args) async {
     }
   }
 
+  // Check OCR binary availability at startup (non-fatal warning)
+  checkOcrBinary();
+
   final server = McpServer(
     name: 'flutter_devtools_mcp',
     version: '1.0.6',
     tools: [
       // Connection
       createAttachTool(),
-      createConnectTool(),
       createDisconnectTool(),
       createStatusTool(),
-      createLaunchTool(),
-      createRunTool(),
-      createFlutterRunTool(),
-      createLaunchAppTool(),
-      createStartAppTool(),
       // Inspection
       createSnapshotTool(),
       createInspectTool(),
@@ -125,8 +127,14 @@ void main(List<String> args) async {
       // Development
       createHotReloadTool(),
       createHotRestartTool(),
-      createEvaluateTool(),
       createToggleDarkModeTool(),
+      // Vision / OCR
+      createReadScreenTool(),
+      createFindTextTool(),
+      createClickTextTool(),
+      createInspectScreenTool(),
+      // Diagnostics
+      createDiagnoseTool(),
     ],
   );
 
