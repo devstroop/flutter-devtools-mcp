@@ -65,14 +65,12 @@ Restart your editor / MCP client and the tools are ready.
 
 | Tool | Arguments | Description |
 |---|---|---|
-| `tap` | `selector` (required) | Tap widget by selector |
+| `tap` | `selector` (required), `duration` | Tap (or long-press via `duration`) widget by selector |
 | `type_text` | `selector` (required), `text` (required) | Focus field and enter text |
 | `scroll` | `selector` (required), `direction`, `amount` | Scroll a scrollable widget |
-| `long_press` | `selector` (required), `duration` | Long press for context menus |
 | `drag` | `selector` (required), `targetSelector` or `dx`/`dy` | Drag-and-drop gesture |
-| `press_back` | — | Pop the top navigator route |
 | `screenshot` | — | Capture screen as base64 PNG |
-| `navigate` | `route` (required), `arguments` | Push a named route |
+| `navigate` | `route`, `action`, `arguments` | Push a named route (`action: "push"`) or pop the current route (`action: "pop"`) |
 
 ### Waiting
 
@@ -102,6 +100,12 @@ Restart your editor / MCP client and the tools are ready.
 | `read_screen` | — | Screenshot + OCR — extract all visible text with bounding boxes and click coords |
 | `find_text` | `query` (required) | Search for text via OCR — returns matches with clickable center coordinates |
 | `click_text` | `query` (required) | Compound: screenshot → OCR → find text → tap at coordinates |
+
+### Diagnostics
+
+| Tool | Arguments | Description |
+|---|---|---|
+| `diagnose` | — | Run comprehensive diagnostics on the running Flutter app — widget tree health, app lifecycle, screen metrics, blank/stuck screen detection |
 
 ---
 

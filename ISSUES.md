@@ -9,7 +9,7 @@
 | TD3 | **TraceLog abstraction removed** — `trace.dart` + structured tracing was dead weight (produced data no tool consumed). Replaced with direct `_log.fine()` calls in error paths. 22 tool files cleaned up. | [`trace.dart` deleted, all imports + calls removed] | 2026-07-18 |
 | R1 | **get_errors simplified** — Removed event stream subscription, 300ms heuristic, `streamListen('Extension')`, and `FlutterError.resetErrorCount()` evaluate call. Now just calls `ext.flutter.inspector.getErrorInfo` directly. | [`lib/src/tools/get_errors.dart` rewritten] | 2026-07-18 |
 | R2 | **TraceLog test group removed** from integration tests. | [`test/integration_test.dart` cleaned up] | 2026-07-18 |
-| R3 | **Tool overgrowth trimmed** — Removed registry persistence, actionability pre-checks, getBounds fallback, and 7 fringe tools. Kept deprecated aliases for BC. Net: 27 registrations, all infrastructure simplified. | Multiple files | 2026-07-24 |
+| R3 | **Tool overgrowth trimmed** — Removed registry persistence, actionability pre-checks, getBounds fallback, and 7 fringe tools. Net: 21 registrations, all infrastructure simplified. | Multiple files | 2026-07-24 |
 
 ---
 

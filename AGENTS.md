@@ -51,14 +51,12 @@ If the server is started with `--vm-service-url URL`, it auto-connects at startu
 
 | Tool | What it does |
 |---|---|
-| `tap` | Tap widget by selector |
+| `tap` | Tap (or long-press via `duration` param) widget by selector |
 | `type_text` | Focus field and enter text |
 | `scroll` | Scroll in a direction |
-| `long_press` | Long press for context menus, tooltips, reorder |
 | `drag` | Drag-and-drop between widgets or by offset |
-| `press_back` | Pop navigator route |
 | `screenshot` | Capture PNG image |
-| `navigate` | Push a named route onto the navigator |
+| `navigate` | Push a named route or pop the current route via `action` param |
 
 ### ⏳ Waiting
 
@@ -73,15 +71,12 @@ If the server is started with `--vm-service-url URL`, it auto-connects at startu
 |---|---|
 | `hot_reload` | Apply code changes, preserve state |
 | `hot_restart` | Full restart, reset state |
-| `get_errors` | Get Flutter framework errors |
-| `get_logs` | Capture stdout/stderr/log() output |
 
 ### 🎨 Theme & Platform
 
 | Tool | What it does |
 |---|---|
 | `toggle_dark_mode` | Light/dark mode |
-| `toggle_slow_animations` | Slow down / restore animations |
 
 ### 👁️ Vision / OCR
 
@@ -91,6 +86,12 @@ If the server is started with `--vm-service-url URL`, it auto-connects at startu
 | `read_screen` | Screenshot + OCR — extract all visible text with bounding boxes and click coordinates |
 | `find_text` | Search for text via OCR — returns matches with center coordinates (cx, cy) for clicking |
 | `click_text` | Compound: screenshot → OCR → find text → tap at coordinates |
+
+### ⚕️ Diagnostics
+
+| Tool | What it does |
+|---|---|
+| `diagnose` | Run comprehensive diagnostics on the running Flutter app — widget tree health, app lifecycle, screen metrics, blank/stuck screen detection |
 
 ## Recommended Workflows
 
