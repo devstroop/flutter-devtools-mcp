@@ -23,6 +23,7 @@ MCP server for Flutter UI automation via VM Service extensions.
 | Tool | What it does |
 |---|---|
 | `attach` | Manual: pass `vmServiceUrl` from `flutter run` output |
+| `launch` | Start `flutter run --debug` and auto-connect |
 | `status` | Check if currently connected |
 | `disconnect` | Close connection and kill managed `flutter run` process |
 
@@ -37,6 +38,7 @@ If the server is started with `--vm-service-url URL`, it auto-connects at startu
 | Tool | What it does |
 |---|---|
 | `attach` | Connect via VM Service URL |
+| `launch` | Start `flutter run --debug` in a project directory and auto-connect |
 | `disconnect` | Close connection, kill managed process |
 | `status` | Check connection state |
 

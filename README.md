@@ -51,6 +51,7 @@ Restart your editor / MCP client and the tools are ready.
 | Tool | Arguments | Description |
 |---|---|---|
 | `attach` | `vmServiceUrl` (required) | Connect via VM Service URL from `flutter run` output |
+| `launch` | `workingDirectory` (required), `platform` (required), `timeout` | Run `flutter run --debug` and auto-connect |
 | `disconnect` | — | Close connection, kill managed `flutter run` if any |
 | `status` | — | `{"connected": true/false}` |
 

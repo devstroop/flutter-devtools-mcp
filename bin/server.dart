@@ -9,6 +9,7 @@ import 'package:fdtools/src/mcp_transport.dart';
 
 import 'package:fdtools/src/tools/connection/attach.dart';
 import 'package:fdtools/src/tools/connection/disconnect.dart';
+import 'package:fdtools/src/tools/connection/launch.dart';
 import 'package:fdtools/src/tools/connection/status.dart';
 import 'package:fdtools/src/tools/inspect/widget_tree.dart';
 import 'package:fdtools/src/tools/inspect/inspect.dart';
@@ -109,6 +110,7 @@ void main(List<String> args) async {
     tools: [
       // Connection
       createAttachTool(),
+      createLaunchTool(),
       createDisconnectTool(),
       createStatusTool(),
       // Inspection
