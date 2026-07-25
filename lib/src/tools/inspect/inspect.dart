@@ -13,6 +13,12 @@ Future<Map<String, Object?>> inspectImpl(
   String? selector,
   String? property,
 }) async {
+  if (nodeId != null && selector != null) {
+    return {
+      'status': 'error',
+      'error': 'Provide either nodeId or selector, not both',
+    };
+  }
   String resolvedId;
   if (selector != null) {
     final sel = Selector.parse(selector);
@@ -91,6 +97,8 @@ ToolDef createInspectTool() {
     inputSchema: {
       'type': 'object',
       'properties': {
+        // nodeId and selector are mutually exclusive; handler validates
+        // that at least one is provided.
         'nodeId': {
           'type': 'string',
           'description':
