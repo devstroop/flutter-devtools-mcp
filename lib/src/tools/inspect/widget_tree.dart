@@ -3,7 +3,7 @@ import '../../current_connection.dart';
 import '../../mcp_transport.dart';
 import '../../transform.dart';
 
-Future<Map<String, Object?>> snapshotImpl(
+Future<Map<String, Object?>> widgetTreeImpl(
   FlutterConnection connection,
 ) async {
   final tree = await connection.callInspector(
@@ -17,7 +17,7 @@ Future<Map<String, Object?>> snapshotImpl(
   };
 }
 
-ToolDef createSnapshotTool() {
+ToolDef createWidgetTreeTool() {
   return ToolDef(
     name: 'widget_tree',
     description: 'Get the full widget tree as simplified JSON. '
@@ -25,7 +25,7 @@ ToolDef createSnapshotTool() {
     inputSchema: {'type': 'object', 'properties': {}},
     handler: (args) async {
       final conn = await CurrentConnection.get();
-      return snapshotImpl(conn);
+      return widgetTreeImpl(conn);
     },
   );
 }

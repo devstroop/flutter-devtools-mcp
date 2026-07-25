@@ -3,18 +3,18 @@ library;
 
 import 'dart:io';
 import 'package:test/test.dart';
-import 'package:flutter_devtools_mcp/src/connection.dart';
-import 'package:flutter_devtools_mcp/src/selectors.dart';
-import 'package:flutter_devtools_mcp/src/tools/inspect/widget_tree.dart';
-import 'package:flutter_devtools_mcp/src/tools/inspect/inspect.dart';
-import 'package:flutter_devtools_mcp/src/tools/interact/tap.dart';
-import 'package:flutter_devtools_mcp/src/tools/interact/screenshot.dart';
-import 'package:flutter_devtools_mcp/src/tools/dev/hot_reload.dart';
-import 'package:flutter_devtools_mcp/src/tools/interact/type_text.dart';
-import 'package:flutter_devtools_mcp/src/tools/interact/scroll.dart';
-import 'package:flutter_devtools_mcp/src/tools/interact/navigate.dart';
+import 'package:fdtools/src/connection.dart';
+import 'package:fdtools/src/selectors.dart';
+import 'package:fdtools/src/tools/inspect/widget_tree.dart';
+import 'package:fdtools/src/tools/inspect/inspect.dart';
+import 'package:fdtools/src/tools/interact/tap.dart';
+import 'package:fdtools/src/tools/interact/screenshot.dart';
+import 'package:fdtools/src/tools/dev/hot_reload.dart';
+import 'package:fdtools/src/tools/interact/type_text.dart';
+import 'package:fdtools/src/tools/interact/scroll.dart';
+import 'package:fdtools/src/tools/interact/navigate.dart';
 
-/// Integration tests for flutter_devtools_mcp.
+/// Integration tests for fdtools.
 ///
 /// These require a running Flutter debug app (the test fixture app).
 ///
@@ -43,7 +43,7 @@ void main() {
 
   group('snapshot', () {
     test('returns valid tree with node IDs', () async {
-      final result = await snapshotImpl(connection);
+      final result = await widgetTreeImpl(connection);
       final tree = result['tree'] as Map<String, Object?>?;
       expect(tree, isNotNull);
       expect(tree!['id'], isNotNull);
@@ -52,7 +52,7 @@ void main() {
     });
 
     test('tree contains expected widget types', () async {
-      final result = await snapshotImpl(connection);
+      final result = await widgetTreeImpl(connection);
       final tree = result['tree'] as Map<String, Object?>?;
       expect(tree, isNotNull);
       final types = <String>{};
@@ -64,7 +64,7 @@ void main() {
 
   group('inspect', () {
     test('returns detailed node properties', () async {
-      final result = await snapshotImpl(connection);
+      final result = await widgetTreeImpl(connection);
       final tree = result['tree'] as Map<String, Object?>?;
       expect(tree, isNotNull);
       final nodeId = tree!['id'] as String;

@@ -1,5 +1,5 @@
 import 'package:test/test.dart';
-import 'package:flutter_devtools_mcp/src/tools/interact/navigate.dart';
+import 'package:fdtools/src/tools/interact/navigate.dart';
 
 void main() {
   group('escapeDartString', () {

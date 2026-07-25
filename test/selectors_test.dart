@@ -1,5 +1,5 @@
 import 'package:test/test.dart';
-import 'package:flutter_devtools_mcp/src/selectors.dart';
+import 'package:fdtools/src/selectors.dart';
 
 void main() {
   group('Selector.parse', () {

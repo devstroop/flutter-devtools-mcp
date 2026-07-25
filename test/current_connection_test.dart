@@ -1,6 +1,6 @@
 import 'package:test/test.dart';
-import 'package:flutter_devtools_mcp/src/current_connection.dart';
-import 'package:flutter_devtools_mcp/src/connection.dart';
+import 'package:fdtools/src/current_connection.dart';
+import 'package:fdtools/src/connection.dart';
 
 void main() {
   group('CurrentConnection', () {

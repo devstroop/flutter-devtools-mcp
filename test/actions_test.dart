@@ -1,5 +1,5 @@
 import 'package:test/test.dart';
-import 'package:flutter_devtools_mcp/src/actions.dart';
+import 'package:fdtools/src/actions.dart';
 
 void main() {
   group('NodeBounds', () {

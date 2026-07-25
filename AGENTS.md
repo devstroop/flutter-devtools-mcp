@@ -1,4 +1,4 @@
-# flutter-devtools-mcp — Agent Guide
+# fdtools-mcp — Agent Guide
 
 MCP server for Flutter UI automation via VM Service extensions.
 
@@ -136,7 +136,7 @@ Ambiguous matches return an error (never silent pick).
 ```
 Flutter App (debug)
   └── VM Service WebSocket (ws://127.0.0.1:PORT/TOKEN=/ws)
-        └── flutter-devtools-mcp (Dart native binary)
+        └── fdtools-mcp (Dart native binary)
               └── stdio JSON-RPC
                     └── AI Agent / MCP Client
 ```

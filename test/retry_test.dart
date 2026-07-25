@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:test/test.dart';
-import 'package:flutter_devtools_mcp/src/retry.dart';
+import 'package:fdtools/src/retry.dart';
 
 void main() {
   group('withRetry', () {

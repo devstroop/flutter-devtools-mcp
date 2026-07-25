@@ -1,5 +1,5 @@
 import 'package:test/test.dart';
-import 'package:flutter_devtools_mcp/src/tools/vision/ocr_engine.dart';
+import 'package:fdtools/src/tools/vision/ocr_engine.dart';
 
 void main() {
   group('OcrWord.fromJson', () {

@@ -1,5 +1,5 @@
 import 'package:test/test.dart';
-import 'package:flutter_devtools_mcp/src/tools/diagnose/diagnose.dart';
+import 'package:fdtools/src/tools/diagnose/diagnose.dart';
 
 void main() {
   group('findErrorIndicators', () {

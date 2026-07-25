@@ -10,6 +10,8 @@ bin/server.dill
 debug_tree.json
 
 # Compiled binaries (generated artifacts, platform-specific)
+bin/fdtools_server
+bin/fdtools_server.exe
 bin/flutter_devtools_mcp_server
 
 # IDE

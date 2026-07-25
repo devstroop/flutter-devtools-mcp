@@ -1,4 +1,4 @@
-# flutter-devtools-mcp — Known Issues & Technical Debt
+# fdtools — Known Issues & Technical Debt
 
 ---
 

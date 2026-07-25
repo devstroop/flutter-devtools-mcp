@@ -1,10 +1,10 @@
 # Contributing
 
-Thank you for considering contributing to `flutter-devtools-mcp`.
+Thank you for considering contributing to `fdtools`.
 
 ## Project Overview
 
-`flutter-devtools-mcp` is an [MCP server](https://modelcontextprotocol.io/)
+`fdtools` is an [MCP server](https://modelcontextprotocol.io/)
 that lets AI agents see and interact with running Flutter apps. It talks to
 the Flutter VM Service via WebSocket and exposes tool calls over stdio JSON-RPC.
 
@@ -21,10 +21,10 @@ the Flutter VM Service via WebSocket and exposes tool calls over stdio JSON-RPC.
 ### Repository Layout
 
 ```
-flutter-devtools-mcp/
+fdtools/
 ├── bin/
 │   ├── server.dart            ← Entry point, tool registration, main()
-│   └── flutter_devtools_mcp_server   ← Compiled binary (gitignored)
+│   └── fdtools_server   ← Compiled binary (gitignored)
 │
 ├── lib/
 │   ├── src/
@@ -46,7 +46,7 @@ flutter-devtools-mcp/
 │   │       ├── toggle_*.dart (8 theme/debug toggles)
 │   │       ├── track_*.dart (2 tracking tools)
 │   │       └── list_devices.dart / list_apps.dart
-│   └── flutter_devtools_mcp.dart  ← Public library exports
+│   └── fdtools.dart  ← Public library exports
 │
 ├── test/                        ← Unit + integration tests
 ├── doc/                         ← Architecture, design decisions, testing
@@ -70,7 +70,7 @@ flutter-devtools-mcp/
 
 ```bash
 dart pub get
-dart compile exe bin/server.dart -o bin/flutter_devtools_mcp_server
+dart compile exe bin/server.dart -o bin/fdtools_server
 dart test
 ```
 

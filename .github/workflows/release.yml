@@ -44,18 +44,18 @@ jobs:
         include:
           - os: linux
             runs-on: ubuntu-latest
-            exe: flutter_devtools_mcp_server
-            asset_name: flutter_devtools_mcp-linux-x64
+            exe: fdtools_server
+            asset_name: fdtools-linux-x64
             archive_ext: tar.gz
           - os: macos
-            runs-on: macos-latest
-            exe: flutter_devtools_mcp_server
-            asset_name: flutter_devtools_mcp-macos-arm64
+            runs-on: macos-14
+            exe: fdtools_server
+            asset_name: fdtools-macos-arm64
             archive_ext: tar.gz
           - os: windows
             runs-on: windows-latest
-            exe: flutter_devtools_mcp_server.exe
-            asset_name: flutter_devtools_mcp-windows-x64
+            exe: fdtools_server.exe
+            asset_name: fdtools-windows-x64
             archive_ext: zip
             archive_cmd_powershell: true
 

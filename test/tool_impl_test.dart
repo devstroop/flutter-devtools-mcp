@@ -1,8 +1,8 @@
 import 'package:test/test.dart';
 import 'package:vm_service/vm_service.dart';
-import 'package:flutter_devtools_mcp/src/connection.dart';
-import 'package:flutter_devtools_mcp/src/actions.dart' as actions;
-import 'package:flutter_devtools_mcp/src/selectors.dart';
+import 'package:fdtools/src/connection.dart';
+import 'package:fdtools/src/actions.dart' as actions;
+import 'package:fdtools/src/selectors.dart';
 
 void main() {
   group('getBounds', () {

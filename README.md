@@ -9,10 +9,10 @@ and more — all through the VM Service protocol.
 **Prerequisites:** [Flutter SDK](https://docs.flutter.dev/get-started/install) (includes Dart)
 
 ```bash
-git clone https://github.com/user/flutter_devtools_mcp.git
-cd flutter_devtools_mcp
+git clone https://github.com/user/fdtools.git
+cd fdtools
 dart pub get
-dart compile exe bin/server.dart -o bin/flutter_devtools_mcp_server
+dart compile exe bin/server.dart -o bin/fdtools_server
 ```
 
 Add to your editor's MCP config:
@@ -22,7 +22,7 @@ Add to your editor's MCP config:
 {
   "servers": {
     "flutter": {
-      "command": "/absolute/path/to/flutter_devtools_mcp/bin/flutter_devtools_mcp_server",
+      "command": "/absolute/path/to/fdtools/bin/fdtools_server",
       "args": []
     }
   }
@@ -34,7 +34,7 @@ Add to your editor's MCP config:
 {
   "mcpServers": {
     "flutter": {
-      "command": "/absolute/path/to/flutter_devtools_mcp/bin/flutter_devtools_mcp_server"
+      "command": "/absolute/path/to/fdtools/bin/fdtools_server"
     }
   }
 }
@@ -125,7 +125,7 @@ Ambiguous matches return an explicit error — the server never silently picks o
 ```
 Flutter App (debug mode)
   └── VM Service WebSocket (ws://127.0.0.1:PORT/TOKEN=/ws)
-        └── flutter-devtools-mcp (Dart native binary)
+        └── fdtools (Dart native binary)
               └── stdio JSON-RPC 2.0
                     └── AI Agent / MCP Client
 ```
@@ -168,7 +168,7 @@ dart analyze lib/ bin/ --fatal-infos
 dart format .
 
 # Build native binary
-dart compile exe bin/server.dart -o bin/flutter_devtools_mcp_server
+dart compile exe bin/server.dart -o bin/fdtools_server
 ```
 
 See [doc/ARCHITECTURE.md](doc/ARCHITECTURE.md) for internals,

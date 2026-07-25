@@ -3,7 +3,7 @@
 /// This library exports the core modules used by the MCP server.
 /// Tool implementations under `src/tools/` export both raw impl functions
 /// (for testing) and `create*Tool()` factory functions.
-library flutter_devtools_mcp;
+library fdtools;
 
 export 'src/connection.dart';
 export 'src/current_connection.dart';

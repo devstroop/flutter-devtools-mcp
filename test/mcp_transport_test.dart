@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
-import 'package:flutter_devtools_mcp/src/mcp_transport.dart';
+import 'package:fdtools/src/mcp_transport.dart';
 
 /// A synchronous [IOSink] that appends to a [List<String>].
 ///

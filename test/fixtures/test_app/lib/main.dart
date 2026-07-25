@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Test fixture app for flutter_devtools_mcp.
+/// Test fixture app for fdtools.
 ///
 /// Deliberately messy — exercises edge cases the MCP server must handle:
 /// overlays, nested navigators, scrolling, mixed semantics, text input,

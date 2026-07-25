@@ -1,5 +1,5 @@
 import 'package:test/test.dart';
-import 'package:flutter_devtools_mcp/src/selectors.dart';
+import 'package:fdtools/src/selectors.dart';
 
 // These tests verify selector matching against mock widget tree data.
 // They use the internal walkTree behavior indirectly by importing the library

@@ -6,7 +6,7 @@ Decisions locked during architecture phase. Each has rationale and is final for 
 
 ## DD-01: Single package, not two
 
-**Decision:** Ship one package (`flutter_devtools_mcp`), not a core library + adapter split.
+**Decision:** Ship one package (`fdtools`), not a core library + adapter split.
 
 **Rationale:** The "programmable library" already exists — it's the VM Service extensions. Wrapping them in our own abstraction adds indirection with zero value until a non-MCP consumer exists.
 
