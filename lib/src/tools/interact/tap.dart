@@ -32,7 +32,8 @@ Future<Map<String, Object?>> tapImpl(
           '() { '
           'final binding = WidgetsBinding.instance; '
           'final pos = Offset(${bounds.centerX}, ${bounds.centerY}); '
-          'binding.handlePointerEvent(PointerDownEvent(position: pos)); '
+          'binding.handlePointerEvent(PointerDownEvent('
+          '  position: pos, pointer: 1, timeStamp: Duration.zero)); '
           'return "ok"; '
           '}()',
         );
@@ -41,7 +42,8 @@ Future<Map<String, Object?>> tapImpl(
           '() { '
           'final binding = WidgetsBinding.instance; '
           'final pos = Offset(${bounds.centerX}, ${bounds.centerY}); '
-          'binding.handlePointerEvent(PointerUpEvent(position: pos)); '
+          'binding.handlePointerEvent(PointerUpEvent('
+          '  position: pos, pointer: 1, timeStamp: Duration.zero)); '
           'return "ok"; '
           '}()',
         );

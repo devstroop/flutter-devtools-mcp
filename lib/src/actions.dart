@@ -153,8 +153,13 @@ Future<void> tap(FlutterConnection connection, NodeBounds bounds) async {
     '() { '
     'final binding = WidgetsBinding.instance; '
     'final pos = Offset(${bounds.centerX}, ${bounds.centerY}); '
-    'binding.handlePointerEvent(PointerDownEvent(position: pos)); '
-    'binding.handlePointerEvent(PointerUpEvent(position: pos)); '
+    'final down = PointerDownEvent('
+    '  position: pos, pointer: 1, timeStamp: Duration.zero); '
+    'final up = PointerUpEvent('
+    '  position: pos, pointer: 1, '
+    '  timeStamp: const Duration(milliseconds: 50)); '
+    'binding.handlePointerEvent(down); '
+    'binding.handlePointerEvent(up); '
     'return "ok"; '
     '}()',
   );
