@@ -14,11 +14,25 @@ Future<Map<String, Object?>> waitUntilSettlementImpl(
   try {
     await withRetry(
       () async {
+        // Version-adaptive settlement check:
+        // - Pre-3.41: SchedulerBinding has persistentCallbackCount
+        // - 3.41+:   persistentCallbackCount removed, use postFrameCallbackCount
+        // We also check hasScheduledFrame (no pending frame) and
+        // transientCallbackCount (no pending transient callbacks).
         final result = await connection.evaluate(
           '(() {'
-          'final b = WidgetsBinding.instance;'
-          'return b.transientCallbackCount == 0 && '
-          'b.persistentCallbackCount == 0;'
+          'final sb = SchedulerBinding.instance;'
+          'var ok = !sb.hasScheduledFrame && sb.transientCallbackCount == 0;'
+          'if (ok) {'
+          '  var checked = false;'
+          '  try { ok = (sb as dynamic).persistentCallbackCount == 0; checked = true; }'
+          '  on NoSuchMethodError {'
+          '    try { ok = (sb as dynamic).postFrameCallbackCount == 0; checked = true; }'
+          '    on NoSuchMethodError {}'
+          '  }'
+          '  if (!checked) ok = false;  // unknown API — assume unsettled'
+          '}'
+          'return ok;'
           '})()',
         );
         return result.valueAsString == 'true';
@@ -46,7 +60,8 @@ Future<Map<String, Object?>> waitUntilSettlementImpl(
 ToolDef createWaitUntilSettlementTool() {
   return ToolDef(
     name: 'wait_until_settlement',
-    description: 'Wait for all pending animations and frame callbacks to complete. '
+    description:
+        'Wait for all pending animations and frame callbacks to complete. '
         'Useful after navigation, scrolls, or state changes.',
     inputSchema: {
       'type': 'object',
