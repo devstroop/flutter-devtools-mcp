@@ -24,6 +24,7 @@ import 'package:fdtools/src/tools/wait/wait_until_settlement.dart';
 import 'package:fdtools/src/tools/dev/hot_reload.dart';
 import 'package:fdtools/src/tools/dev/hot_restart.dart';
 import 'package:fdtools/src/tools/dev/theme.dart';
+import 'package:fdtools/src/tools/dev/evaluate.dart';
 
 import 'package:fdtools/src/tools/vision/read_screen.dart';
 import 'package:fdtools/src/tools/vision/find_text.dart';
@@ -129,6 +130,7 @@ void main(List<String> args) async {
       // Development
       createHotReloadTool(),
       createHotRestartTool(),
+      createEvaluateTool(),
       createToggleDarkModeTool(),
       // Vision / OCR
       createReadScreenTool(),
