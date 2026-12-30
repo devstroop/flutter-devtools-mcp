@@ -147,12 +147,45 @@ NodeBounds? extractBoundsFromProperties(List<Object?> properties) {
 }
 
 Future<void> tap(FlutterConnection connection, NodeBounds bounds) async {
-  _log.info('Tap at (${bounds.centerX}, ${bounds.centerY})');
+  await tapAt(connection, bounds.centerX, bounds.centerY);
+}
+
+Future<void> tapAt(
+  FlutterConnection connection,
+  double x,
+  double y, {
+  int duration = 0,
+}) async {
+  _log.info('Tap at ($x, $y)${duration > 0 ? ' for ${duration}ms' : ''}');
+
+  if (duration > 0) {
+    await connection.evaluate(
+      '() { '
+      'final binding = WidgetsBinding.instance; '
+      'final pos = Offset($x, $y); '
+      'binding.handlePointerEvent(PointerDownEvent('
+      '  position: pos, pointer: 1, timeStamp: Duration.zero)); '
+      'return "ok"; '
+      '}()',
+    );
+    await Future.delayed(Duration(milliseconds: duration));
+    await connection.evaluate(
+      '() { '
+      'final binding = WidgetsBinding.instance; '
+      'final pos = Offset($x, $y); '
+      'binding.handlePointerEvent(PointerUpEvent('
+      '  position: pos, pointer: 1, '
+      '  timeStamp: const Duration(milliseconds: $duration))); '
+      'return "ok"; '
+      '}()',
+    );
+    return;
+  }
 
   await connection.evaluate(
     '() { '
     'final binding = WidgetsBinding.instance; '
-    'final pos = Offset(${bounds.centerX}, ${bounds.centerY}); '
+    'final pos = Offset($x, $y); '
     'final down = PointerDownEvent('
     '  position: pos, pointer: 1, timeStamp: Duration.zero); '
     'final up = PointerUpEvent('
@@ -235,14 +268,27 @@ Future<void> scroll(
   );
 }
 
-Future<void> pressBack(FlutterConnection connection) async {
+/// Pop the top-most route that can be popped, returning true if a route popped.
+Future<bool> pressBack(FlutterConnection connection) async {
   _log.info('Press back');
 
-  await connection.evaluate(
-    '() { '
-    'final nav = Navigator.of(WidgetsBinding.instance.renderViewElement!.context, rootNavigator: true); '
-    'if (nav.canPop()) { nav.pop(); return "popped"; } '
+  final result = await connection.evaluate(
+    '(() { '
+    'final navigators = <NavigatorState>[]; '
+    'void visit(Element el) { '
+    '  if (el is StatefulElement && el.state is NavigatorState) { '
+    '    navigators.add(el.state as NavigatorState); '
+    '  } '
+    '  el.visitChildren(visit); '
+    '} '
+    'final root = WidgetsBinding.instance.rootElement; '
+    'if (root != null) visit(root); '
+    'for (final nav in navigators.reversed) { '
+    '  if (nav.canPop()) { nav.pop(); return "popped"; } '
+    '} '
     'return "no_route"; '
-    '}()',
+    '})()',
   );
+
+  return result.valueAsString == 'popped';
 }

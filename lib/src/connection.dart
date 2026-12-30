@@ -11,10 +11,14 @@ final _log = Logger('Connection');
 /// the main Flutter isolate, and provides access to the [VmService] client
 /// for calling inspector and driver extensions.
 class FlutterConnection {
+  static const int maxRecentErrors = 50;
+
   final String vmServiceUrl;
   VmService? _service;
   IsolateRef? _mainIsolate;
   String? _rootLibraryId;
+  StreamSubscription<Event>? _extensionSub;
+  final List<Map<String, Object?>> _recentErrors = [];
 
   /// Completer that resolves when [disconnect] is called while [connect] is
   /// in-flight. The in-progress [connect] checks this between each step and
@@ -26,6 +30,22 @@ class FlutterConnection {
     if (!_isLocalhost(this.vmServiceUrl)) {
       throw ArgumentError('Only localhost VM Service URLs are allowed');
     }
+  }
+
+  /// Recent `Flutter.Error` events captured from the VM Service Extension
+  /// stream (most recent last, capped at [maxRecentErrors]).
+  List<Map<String, Object?>> get recentErrors =>
+      List<Map<String, Object?>>.unmodifiable(_recentErrors);
+
+  /// Clear captured `Flutter.Error` events.
+  void clearErrors() => _recentErrors.clear();
+
+  /// Record a `Flutter.Error` event in the ring buffer (exposed for testing).
+  void recordError(Map<String, Object?> entry) {
+    if (_recentErrors.length >= maxRecentErrors) {
+      _recentErrors.removeAt(0);
+    }
+    _recentErrors.add(entry);
   }
 
   VmService get service {
@@ -155,6 +175,56 @@ class FlutterConnection {
         _rootLibraryId = libs.first.id;
       }
     }
+
+    // Subscribe to VM Service Extension stream to capture Flutter.Error events
+    // (RenderFlex overflow, uncaught framework exceptions, build errors, etc.).
+    await _subscribeToFlutterErrors();
+  }
+
+  Future<void> _subscribeToFlutterErrors() async {
+    final svc = _service;
+    if (svc == null) return;
+    try {
+      await svc.streamListen(EventStreams.kExtension);
+    } catch (e) {
+      // Stream may already be subscribed by another client/call; safe to ignore.
+      _log.fine('streamListen(Extension) notice: $e');
+    }
+    await _extensionSub?.cancel();
+    _extensionSub = svc.onExtensionEvent.listen((event) {
+      if (event.extensionKind != 'Flutter.Error') return;
+      final data = event.extensionData?.data ?? const <String, dynamic>{};
+      final summary = _extractFlutterErrorSummary(data);
+      recordError({
+        'timestamp': DateTime.now().toIso8601String(),
+        'kind': event.extensionKind ?? 'Flutter.Error',
+        'summary': summary,
+        if (data['description'] != null)
+          'description': data['description'].toString(),
+      });
+    }, onError: (Object e) {
+      _log.fine('Extension event stream error: $e');
+    });
+  }
+
+  static String _extractFlutterErrorSummary(Map<String, dynamic> data) {
+    final desc = data['description']?.toString();
+    if (desc != null && desc.trim().isNotEmpty) {
+      final firstLine = desc.trim().split('\n').first.trim();
+      if (firstLine.isNotEmpty) return firstLine;
+    }
+    final props = data['properties'];
+    if (props is List) {
+      for (final prop in props) {
+        if (prop is Map) {
+          final propDesc = prop['description']?.toString();
+          if (propDesc != null && propDesc.trim().isNotEmpty) {
+            return propDesc.trim().split('\n').first.trim();
+          }
+        }
+      }
+    }
+    return 'Flutter.Error';
   }
 
   /// Call a Flutter inspector extension method.
@@ -299,11 +369,36 @@ class FlutterConnection {
     return result as InstanceRef;
   }
 
+  /// Evaluate a Dart expression returning a [String] and fetch the full
+  /// un-truncated string if the VM Service truncated `valueAsString`.
+  Future<String?> evaluateString(String expression) async {
+    final ref = await evaluate(expression);
+    if (ref.valueAsStringIsTruncated == true && ref.id != null) {
+      final fullObj = await service.getObject(isolateId, ref.id!);
+      if (fullObj is Instance) {
+        return fullObj.valueAsString;
+      }
+    }
+    return ref.valueAsString;
+  }
+
   /// Disconnect from the VM Service.
   Future<void> disconnect() async {
+    await _extensionSub?.cancel();
+    _extensionSub = null;
+    _recentErrors.clear();
+    if (_service != null && _mainIsolate != null) {
+      try {
+        await callInspector(
+          'releaseObjectGroup',
+          {'objectGroup': 'mcp-tree-latest'},
+        );
+      } catch (_) {}
+    }
     await _service?.dispose();
     _service = null;
     _mainIsolate = null;
+    _rootLibraryId = null;
     _log.info('Disconnected');
   }
 

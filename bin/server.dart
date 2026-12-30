@@ -9,29 +9,21 @@ import 'package:fdtools/src/mcp_transport.dart';
 
 import 'package:fdtools/src/tools/connection/attach.dart';
 import 'package:fdtools/src/tools/connection/disconnect.dart';
-import 'package:fdtools/src/tools/connection/launch.dart';
 import 'package:fdtools/src/tools/connection/status.dart';
 import 'package:fdtools/src/tools/inspect/widget_tree.dart';
 import 'package:fdtools/src/tools/inspect/inspect.dart';
+import 'package:fdtools/src/tools/diagnose/diagnose.dart';
+import 'package:fdtools/src/tools/interact/screenshot.dart';
 import 'package:fdtools/src/tools/interact/tap.dart';
 import 'package:fdtools/src/tools/interact/type_text.dart';
 import 'package:fdtools/src/tools/interact/scroll.dart';
 import 'package:fdtools/src/tools/interact/drag.dart';
-import 'package:fdtools/src/tools/interact/navigate.dart';
-import 'package:fdtools/src/tools/interact/screenshot.dart';
+import 'package:fdtools/src/tools/interact/back.dart';
 import 'package:fdtools/src/tools/wait/wait_for.dart';
 import 'package:fdtools/src/tools/wait/wait_until_settlement.dart';
 import 'package:fdtools/src/tools/dev/hot_reload.dart';
 import 'package:fdtools/src/tools/dev/hot_restart.dart';
 import 'package:fdtools/src/tools/dev/theme.dart';
-import 'package:fdtools/src/tools/dev/evaluate.dart';
-
-import 'package:fdtools/src/tools/vision/read_screen.dart';
-import 'package:fdtools/src/tools/vision/find_text.dart';
-import 'package:fdtools/src/tools/vision/inspect_screen.dart';
-import 'package:fdtools/src/tools/vision/ocr_engine.dart';
-
-import 'package:fdtools/src/tools/diagnose/diagnose.dart';
 
 void main(List<String> args) async {
   Logger.root.onRecord.listen((r) {
@@ -70,7 +62,7 @@ void main(List<String> args) async {
   Future<void> autoConnect() async {
     if (vmServiceUrlArg == null || vmServiceUrlArg.isEmpty) {
       stderr.writeln(
-          '[fdtools] No --vm-service-url provided. Use the attach tool to connect to a running Flutter app.');
+          '[fdtools] No --vm-service-url provided. Use attach(vmServiceUrl) to connect to a running Flutter app.');
       return;
     }
 
@@ -102,43 +94,31 @@ void main(List<String> args) async {
     }
   }
 
-  // Check OCR binary availability at startup (non-fatal warning)
-  checkOcrBinary();
-
   final server = McpServer(
     name: 'fdtools',
-    version: '2.0.0',
+    version: '3.0.0',
     tools: [
-      // Connection
+      // Connection (3)
       createAttachTool(),
-      createLaunchTool(),
       createDisconnectTool(),
       createStatusTool(),
-      // Inspection
+      // Observe & Diagnose (4)
+      createScreenshotTool(),
       createWidgetTreeTool(),
       createInspectTool(),
-      // Interaction
+      createDiagnoseTool(),
+      // Interact (5)
       createTapTool(),
       createTypeTextTool(),
       createScrollTool(),
       createDragTool(),
-      createNavigateTool(),
-      createScreenshotTool(),
-      // Waiting
+      createBackTool(),
+      // Wait & Dev (5)
       createWaitForTool(),
       createWaitUntilSettlementTool(),
-      // Development
       createHotReloadTool(),
       createHotRestartTool(),
-      createEvaluateTool(),
       createToggleDarkModeTool(),
-      // Vision / OCR
-      createReadScreenTool(),
-      createFindTextTool(),
-      createClickTextTool(),
-      createInspectScreenTool(),
-      // Diagnostics
-      createDiagnoseTool(),
     ],
   );
 

@@ -24,6 +24,7 @@ Future<Map<String, Object?>> screenshotImpl(
       'status': 'success',
       'data': data,
       'format': 'png',
+      'mimeType': 'image/png',
       'encoding': 'base64',
       '_mcp_content_type': 'image',
     };
@@ -36,7 +37,7 @@ Future<Map<String, Object?>> screenshotImpl(
 ToolDef createScreenshotTool() {
   return ToolDef(
     name: 'screenshot',
-    description: 'Capture the current screen as a base64-encoded PNG image.',
+    description: 'Capture the current app screen as a PNG image.',
     inputSchema: {'type': 'object', 'properties': {}},
     handler: (args) async {
       final conn = await CurrentConnection.get();

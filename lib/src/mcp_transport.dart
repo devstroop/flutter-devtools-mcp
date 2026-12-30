@@ -171,7 +171,9 @@ class McpServer {
           ],
         });
       } else {
+        final isError = result['status'] == 'error';
         sendResponse(id, {
+          if (isError) 'isError': true,
           'content': [
             {'type': 'text', 'text': json.encode(result)}
           ],

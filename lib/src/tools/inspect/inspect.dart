@@ -6,6 +6,7 @@ import '../../mcp_transport.dart';
 import '../../selectors.dart';
 
 final _log = Logger('Inspect');
+int _inspectGroupCounter = 0;
 
 Future<Map<String, Object?>> inspectImpl(
   FlutterConnection connection, {
@@ -33,10 +34,13 @@ Future<Map<String, Object?>> inspectImpl(
     };
   }
 
+  final objectGroup =
+      'mcp-inspect-${DateTime.now().microsecondsSinceEpoch}-${++_inspectGroupCounter}';
+
   try {
     final detail = await connection.callInspector(
       'getDetailsSubtree',
-      {'objectGroup': 'mcp-inspect', 'arg': resolvedId, 'subtreeDepth': '2'},
+      {'objectGroup': objectGroup, 'arg': resolvedId, 'subtreeDepth': '2'},
     );
 
     if (property != null) {
@@ -74,6 +78,14 @@ Future<Map<String, Object?>> inspectImpl(
   } catch (e) {
     _log.warning('Inspect failed: $e');
     return {'status': 'error', 'error': e.toString()};
+  } finally {
+    try {
+      await connection.callInspector('releaseObjectGroup', {
+        'objectGroup': objectGroup,
+      });
+    } catch (e) {
+      _log.fine('Failed to release object group $objectGroup: $e');
+    }
   }
 }
 
@@ -90,19 +102,16 @@ Object? _unquote(Object? value) {
 ToolDef createInspectTool() {
   return ToolDef(
     name: 'inspect',
-    description: 'Get deep properties of a widget node. '
-        'Provide nodeId (from widget_tree) or selector (auto-resolves). '
-        'Optionally provide property name to return a single value '
-        '(replaces get_text and get_property).',
+    description: 'Get detailed properties of a single widget node. '
+        'Provide nodeId (from widget_tree full=true) or selector. '
+        'Optionally provide property to return a single property value.',
     inputSchema: {
       'type': 'object',
       'properties': {
-        // nodeId and selector are mutually exclusive; handler validates
-        // that at least one is provided.
         'nodeId': {
           'type': 'string',
           'description':
-              'Node ID from widget_tree (alternative to selector)',
+              'Node ID from widget_tree(full: true) (alternative to selector)',
         },
         'selector': {
           'type': 'string',

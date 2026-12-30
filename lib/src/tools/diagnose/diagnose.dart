@@ -12,6 +12,7 @@ int _nextDiagId() {
   _diagCounter++;
   return DateTime.now().microsecondsSinceEpoch + _diagCounter;
 }
+
 int _diagCounter = 0;
 
 class _DiagnosticCheck {
@@ -31,10 +32,31 @@ class _DiagnosticCheck {
 enum _Severity { ok, warning, error }
 
 Future<Map<String, Object?>> diagnoseImpl(
-  FlutterConnection connection,
-) async {
+  FlutterConnection connection, {
+  bool clearErrors = false,
+}) async {
   final checks = <_DiagnosticCheck>[];
   final objectGroup = 'mcp-diagnose-${_nextDiagId()}';
+  final capturedErrors = List<Map<String, Object?>>.from(
+    connection.recentErrors,
+  );
+
+  if (capturedErrors.isNotEmpty) {
+    final summaries = capturedErrors
+        .map((e) => e['summary']?.toString() ?? 'Flutter.Error')
+        .toList();
+    checks.add(_DiagnosticCheck(
+      'Flutter runtime errors (${capturedErrors.length})',
+      summaries.take(5).join('; '),
+      _Severity.error,
+    ));
+  } else {
+    checks.add(_DiagnosticCheck(
+      'Flutter runtime errors',
+      'No Flutter.Error events captured since attach',
+      _Severity.ok,
+    ));
+  }
 
   try {
     // ── 1. Widget tree health ──────────────────────────────────────
@@ -62,7 +84,7 @@ Future<Map<String, Object?>> diagnoseImpl(
         final errorIndicators = findErrorIndicators(tree);
         if (errorIndicators.isNotEmpty) {
           checks.add(_DiagnosticCheck(
-            'Error indicators detected',
+            'ErrorWidget in tree',
             errorIndicators.join('; '),
             _Severity.error,
           ));
@@ -111,26 +133,7 @@ Future<Map<String, Object?>> diagnoseImpl(
       ));
     }
 
-    // ── 3. Evaluate / Dart VM health ─────────────────────────────
-    try {
-      final vmResult = await connection.evaluate('1 + 1');
-      if (vmResult.valueAsString == '2') {
-        checks.add(_DiagnosticCheck(
-          'Dart VM',
-          'Evaluate functional',
-          _Severity.ok,
-        ));
-      }
-    } catch (e) {
-      _log.warning('Dart VM check failed: $e');
-      checks.add(_DiagnosticCheck(
-        'Dart VM',
-        'Evaluate failed: $e',
-        _Severity.error,
-      ));
-    }
-
-    // ── 4. Screen metrics ────────────────────────────────────────
+    // ── 3. Screen metrics ────────────────────────────────────────
     try {
       final screenResult = await connection.evaluate(
         "(() {"
@@ -160,6 +163,10 @@ Future<Map<String, Object?>> diagnoseImpl(
     }
   }
 
+  if (clearErrors) {
+    connection.clearErrors();
+  }
+
   final hasErrors = checks.any((c) => c.severity == _Severity.error);
   final hasWarnings = checks.any((c) => c.severity == _Severity.warning);
 
@@ -171,6 +178,8 @@ Future<Map<String, Object?>> diagnoseImpl(
         : hasWarnings
             ? 'degraded'
             : 'healthy',
+    'errorCount': capturedErrors.length,
+    'errors': capturedErrors,
     'checks': checks.map((c) => c.toJson()).toList(),
   };
 }
@@ -211,11 +220,6 @@ List<String> findBlankScreenPatterns(Map<String, Object?> node) {
     }
   }
 
-  if (type == 'ProviderScope' || type == 'UncontrolledProviderScope') {
-    results.add('App root is a ProviderScope/UncontrolledProviderScope '
-        '(may indicate a non-rendering shell state)');
-  }
-
   final children = node['children'] as List<Object?>?;
   if (children != null) {
     for (final child in children) {
@@ -230,13 +234,26 @@ List<String> findBlankScreenPatterns(Map<String, Object?> node) {
 ToolDef createDiagnoseTool() {
   return ToolDef(
     name: 'diagnose',
-    description: 'Run comprehensive diagnostics on the running Flutter app. '
-        'Checks widget tree health, app lifecycle, screen metrics, '
-        'blank/stuck screen detection, and evaluate functionality.',
-    inputSchema: {'type': 'object', 'properties': {}},
+    description:
+        'Check the running Flutter app for real runtime errors (Flutter.Error, '
+        'RenderFlex overflows, uncaught framework exceptions), ErrorWidgets in '
+        'the tree, blank Scaffolds, lifecycle state, and screen metrics.',
+    inputSchema: {
+      'type': 'object',
+      'properties': {
+        'clearErrors': {
+          'type': 'boolean',
+          'description':
+              'If true, clears the captured Flutter.Error buffer after reading it.',
+        },
+      },
+    },
     handler: (args) async {
       final conn = await CurrentConnection.get();
-      return diagnoseImpl(conn);
+      return diagnoseImpl(
+        conn,
+        clearErrors: args['clearErrors'] as bool? ?? false,
+      );
     },
   );
 }
