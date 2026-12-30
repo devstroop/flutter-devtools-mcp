@@ -180,7 +180,7 @@ ToolDef createWidgetTreeTool() {
           'type': 'boolean',
           'description':
               'If true, return the full simplified widget tree with inspector node IDs. '
-              'Defaults to false (compact visible elements with [x, y, w, h] bounds).',
+                  'Defaults to false (compact visible elements with [x, y, w, h] bounds).',
         },
       },
     },

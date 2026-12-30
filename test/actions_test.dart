@@ -54,7 +54,10 @@ void main() {
 
     test('extracts from paintBounds rect', () {
       final result = extractBoundsFromProperties([
-        {'name': 'paintBounds', 'description': 'Rect.fromLTWH(15.0, 25.0, 120.0, 36.0)'},
+        {
+          'name': 'paintBounds',
+          'description': 'Rect.fromLTWH(15.0, 25.0, 120.0, 36.0)'
+        },
       ]);
       expect(result, isNotNull);
       expect(result!.x, 15.0);
@@ -65,7 +68,10 @@ void main() {
 
     test('extracts from semanticBounds rect', () {
       final result = extractBoundsFromProperties([
-        {'name': 'semanticBounds', 'description': 'Rect.fromLTWH(0.0, 0.0, 375.0, 812.0)'},
+        {
+          'name': 'semanticBounds',
+          'description': 'Rect.fromLTWH(0.0, 0.0, 375.0, 812.0)'
+        },
       ]);
       expect(result, isNotNull);
       expect(result!.x, 0.0);
@@ -78,7 +84,10 @@ void main() {
       // rect uses ??= so it fills in values not already set by size/offset
       final result = extractBoundsFromProperties([
         {'name': 'size', 'description': 'Size(200.0, 48.0)'},
-        {'name': 'paintBounds', 'description': 'Rect.fromLTWH(99.0, 88.0, 100.0, 25.0)'},
+        {
+          'name': 'paintBounds',
+          'description': 'Rect.fromLTWH(99.0, 88.0, 100.0, 25.0)'
+        },
       ]);
       expect(result, isNotNull);
       expect(result!.x, 99.0);
@@ -94,7 +103,10 @@ void main() {
       final result = extractBoundsFromProperties([
         {'name': 'size', 'description': 'Size(200.0, 48.0)'},
         {'name': 'offset', 'description': 'Offset(10.0, 20.0)'},
-        {'name': 'paintBounds', 'description': 'Rect.fromLTWH(99.0, 88.0, 1.0, 2.0)'},
+        {
+          'name': 'paintBounds',
+          'description': 'Rect.fromLTWH(99.0, 88.0, 1.0, 2.0)'
+        },
       ]);
       expect(result, isNotNull);
       expect(result!.x, 10.0); // offset wins, rect's ??= is no-op
@@ -140,7 +152,10 @@ void main() {
     test('paintOffset fills x/y, rect fills width/height', () {
       final result = extractBoundsFromProperties([
         {'name': 'paintOffset', 'description': 'Offset(1.0, 2.0)'},
-        {'name': 'paintBounds', 'description': 'Rect.fromLTWH(50.0, 60.0, 300.0, 200.0)'},
+        {
+          'name': 'paintBounds',
+          'description': 'Rect.fromLTWH(50.0, 60.0, 300.0, 200.0)'
+        },
       ]);
       expect(result, isNotNull);
       expect(result!.x, 1.0); // paintOffset sets x, rect ??= is no-op

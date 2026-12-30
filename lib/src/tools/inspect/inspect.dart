@@ -54,8 +54,8 @@ Future<Map<String, Object?>> inspectImpl(
                 'status': 'success',
                 'nodeId': resolvedId,
                 'property': property,
-                'value':
-                    (prop['value'] ?? _unquote(prop['description']))?.toString(),
+                'value': (prop['value'] ?? _unquote(prop['description']))
+                    ?.toString(),
               };
             }
           }

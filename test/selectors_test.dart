@@ -138,7 +138,9 @@ void main() {
       expect(nodes, hasLength(1));
     });
 
-    test('uses description fallback for widgetType when widgetRuntimeType missing', () {
+    test(
+        'uses description fallback for widgetType when widgetRuntimeType missing',
+        () {
       final nodes = <FlatNode>[];
       collectNodes({
         'valueId': 'v1',
@@ -165,7 +167,11 @@ void main() {
         'valueId': 'parent',
         'description': 'Semantics',
         'children': <Object?>[
-          {'valueId': 'child1', 'description': 'Text', 'widgetRuntimeType': 'Text'},
+          {
+            'valueId': 'child1',
+            'description': 'Text',
+            'widgetRuntimeType': 'Text'
+          },
           {'valueId': 'child2', 'description': 'Button'},
         ],
       }, nodes);
