@@ -48,7 +48,7 @@ jobs:
             asset_name: fdtools-linux-x64
             archive_ext: tar.gz
           - os: macos
-            runs-on: macos-14
+            runs-on: macos-latest
             exe: fdtools_server
             asset_name: fdtools-macos-arm64
             archive_ext: tar.gz
