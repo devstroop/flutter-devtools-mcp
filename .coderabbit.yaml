@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+      - develop
+  path_filters:
+    - "!**/build/**"
+    - "!**/.dart_tool/**"
+    - "!pubspec.lock"
+    - "!**/*.g.dart"
+    - "!**/*.freezed.dart"
+    - "!test/fixtures/test_app/build/**"
+    - "!test/fixtures/test_app/.dart_tool/**"
+  path_instructions:
+    - path: "{bin/server.dart,lib/src/connection.dart,lib/src/current_connection.dart,lib/src/mcp_transport.dart}"
+      instructions: >-
+        Verify VM Service URL normalization (http/https -> ws/wss), bounded
+        EventStreams.kExtension Flutter.Error buffering and cleanup on
+        disconnect, MCP response framing (no double-wrapped content maps,
+        isError: true on {status: 'error'}), and clean stream/socket disposal.
+    - path: "lib/src/tools/**/*.dart"
+      instructions: >-
+        Ensure tools stay URL-only (no subprocess spawning or arbitrary Dart
+        eval), release VM Service object groups in finally blocks, validate
+        selector vs logical (x, y) coordinates cleanly, and return native MCP
+        image blocks (mimeType: 'image/png') for screenshots.
+    - path: "lib/src/actions.dart"
+      instructions: >-
+        Check pointer event coordinate math, deepest-poppable NavigatorState
+        traversal in pressBack(), and settlement/timeout bounds.
+    - path: "test/**/*.dart"
+      instructions: >-
+        Verify unit tests run cleanly without a live Flutter device
+        (--exclude-tags integration) and cover tool schemas, error propagation,
+        and VM Service object-group cleanup.
+
+chat:
+  auto_reply: true
