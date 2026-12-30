@@ -40,6 +40,15 @@ class FlutterConnection {
   /// Clear captured `Flutter.Error` events.
   void clearErrors() => _recentErrors.clear();
 
+  /// Remove up to [count] oldest snapshotted `Flutter.Error` events,
+  /// preserving any errors that arrived after the snapshot was taken.
+  void clearErrorsCount(int count) {
+    if (count <= 0) return;
+    final removeCount =
+        count > _recentErrors.length ? _recentErrors.length : count;
+    _recentErrors.removeRange(0, removeCount);
+  }
+
   /// Record a `Flutter.Error` event in the ring buffer (exposed for testing).
   void recordError(Map<String, Object?> entry) {
     if (_recentErrors.length >= maxRecentErrors) {
@@ -200,6 +209,8 @@ class FlutterConnection {
         'timestamp': DateTime.now().toIso8601String(),
         'kind': event.extensionKind ?? 'Flutter.Error',
         'summary': summary,
+        if (data['renderedErrorText'] != null)
+          'renderedErrorText': data['renderedErrorText'].toString(),
         if (data['description'] != null)
           'description': data['description'].toString(),
       });
@@ -209,12 +220,26 @@ class FlutterConnection {
   }
 
   static String _extractFlutterErrorSummary(Map<String, dynamic> data) {
+    final props = data['properties'];
+    if (props is List) {
+      for (final prop in props) {
+        if (prop is Map && prop['type'] == 'ErrorSummary') {
+          final propDesc = prop['description']?.toString();
+          if (propDesc != null && propDesc.trim().isNotEmpty) {
+            return propDesc.trim().split('\n').first.trim();
+          }
+        }
+      }
+    }
+    final rendered = data['renderedErrorText']?.toString();
+    if (rendered != null && rendered.trim().isNotEmpty) {
+      return rendered.trim().split('\n').first.trim();
+    }
     final desc = data['description']?.toString();
     if (desc != null && desc.trim().isNotEmpty) {
       final firstLine = desc.trim().split('\n').first.trim();
       if (firstLine.isNotEmpty) return firstLine;
     }
-    final props = data['properties'];
     if (props is List) {
       for (final prop in props) {
         if (prop is Map) {
@@ -391,7 +416,7 @@ class FlutterConnection {
     if (_service != null && _mainIsolate != null) {
       for (final group in const ['mcp-tree-latest', 'mcp-inspect-latest']) {
         try {
-          await callInspector('releaseObjectGroup', {'objectGroup': group});
+          await callInspector('disposeGroup', {'objectGroup': group});
         } catch (_) {}
       }
     }

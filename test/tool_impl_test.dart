@@ -196,7 +196,7 @@ void main() {
       expect(result['status'], 'success');
       expect(result['mode'], 'full');
       expect(methods, contains('getRootWidgetSummaryTree'));
-      expect(methods, contains('releaseObjectGroup'));
+      expect(methods, contains('disposeGroup'));
     });
   });
 }

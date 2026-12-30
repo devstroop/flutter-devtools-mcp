@@ -155,7 +155,7 @@ Future<Map<String, Object?>> diagnoseImpl(
     }
   } finally {
     try {
-      await connection.callInspector('releaseObjectGroup', {
+      await connection.callInspector('disposeGroup', {
         'objectGroup': objectGroup,
       });
     } catch (e) {
@@ -164,7 +164,7 @@ Future<Map<String, Object?>> diagnoseImpl(
   }
 
   if (clearErrors) {
-    connection.clearErrors();
+    connection.clearErrorsCount(capturedErrors.length);
   }
 
   final hasErrors = checks.any((c) => c.severity == _Severity.error);

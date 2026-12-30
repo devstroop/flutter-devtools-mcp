@@ -36,7 +36,7 @@ Future<Map<String, Object?>> inspectImpl(
 
   try {
     try {
-      await connection.callInspector('releaseObjectGroup', {
+      await connection.callInspector('disposeGroup', {
         'objectGroup': _latestInspectObjectGroup,
       });
     } catch (_) {}

@@ -209,6 +209,8 @@ Future<void> enterText(
   final escaped = text
       .replaceAll(r'\', r'\\')
       .replaceAll(r'$', r'\$')
+      .replaceAll('\r', r'\r')
+      .replaceAll('\n', r'\n')
       .replaceAll("'", r"\'");
 
   final assignExpr = clear
@@ -222,8 +224,9 @@ Future<void> enterText(
   try {
     result = await connection.evaluate(
       '() { '
-      'final controller = (primaryFocus?.context?.widget as dynamic)?.controller as TextEditingController?; '
-      'if (controller != null) { '
+      'final pw = primaryFocus?.context?.widget; '
+      'if (pw is EditableText) { '
+      '  final controller = pw.controller; '
       '  $assignExpr '
       '  controller.selection = TextSelection.collapsed(offset: controller.text.length); '
       "  return 'ok'; "
@@ -287,8 +290,13 @@ Future<bool> pressBack(FlutterConnection connection) async {
     '(() { '
     'final navigators = <(int, NavigatorState)>[]; '
     'void visit(Element el, int depth) { '
+    '  final w = el.widget; '
+    '  if (w is Offstage && w.offstage) return; '
     '  if (el is StatefulElement && el.state is NavigatorState) { '
-    '    navigators.add((depth, el.state as NavigatorState)); '
+    '    final enclosing = ModalRoute.of(el); '
+    '    if (enclosing == null || enclosing.isCurrent) { '
+    '      navigators.add((depth, el.state as NavigatorState)); '
+    '    } '
     '  } '
     '  el.visitChildren((child) => visit(child, depth + 1)); '
     '} '
@@ -297,7 +305,7 @@ Future<bool> pressBack(FlutterConnection connection) async {
     'final ordered = navigators.reversed.toList() '
     '  ..sort((a, b) => b.\$1.compareTo(a.\$1)); '
     'for (final entry in ordered) { '
-    '  if (entry.\$2.canPop()) { entry.\$2.pop(); return "popped"; } '
+    '  if (entry.\$2.canPop()) { entry.\$2.maybePop(); return "popped"; } '
     '} '
     'return "no_route"; '
     '})()',

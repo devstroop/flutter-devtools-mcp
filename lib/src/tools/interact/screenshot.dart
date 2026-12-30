@@ -74,7 +74,7 @@ Future<String?> _captureWithFallback(FlutterConnection connection) async {
     return img is String && img.isNotEmpty ? img : null;
   } finally {
     try {
-      await connection.callInspector('releaseObjectGroup', {
+      await connection.callInspector('disposeGroup', {
         'objectGroup': group,
       });
     } catch (_) {}

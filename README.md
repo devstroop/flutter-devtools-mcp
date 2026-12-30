@@ -39,7 +39,7 @@ No app start/stop process management, no arbitrary Dart `evaluate`, and no exter
 - `tap` — Tap or long-press (`duration` in ms) by widget `selector` **or** logical `(x, y)` coordinates.
 - `type_text` — Focus a text field by `selector` and enter text.
 - `scroll` — Scroll a scrollable widget (`up`, `down`, `left`, `right`).
-- `drag` — Drag from a widget or `(startX, startY)` to `(endX, endY)` (for bottom sheets, sliders, pull-to-refresh).
+- `drag` — Drag from a widget `selector` to `targetSelector` or by relative `(dx, dy)` offsets (for bottom sheets, sliders, pull-to-refresh).
 - `back` — Pop the top-most route/dialog on the active Flutter `Navigator`.
 
 ### Wait & Dev (5)
