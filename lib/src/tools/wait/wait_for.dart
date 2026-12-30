@@ -51,7 +51,8 @@ Future<Map<String, Object?>> waitForImpl(
 ToolDef createWaitForTool() {
   return ToolDef(
     name: 'wait_for',
-    description: 'Wait for a widget to match a condition (visible, exists, gone). '
+    description:
+        'Wait for a widget to match a condition (visible, exists, gone). '
         'Polls the widget tree until the condition is met or timeout.',
     inputSchema: {
       'type': 'object',

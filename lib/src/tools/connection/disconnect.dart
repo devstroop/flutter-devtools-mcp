@@ -9,8 +9,7 @@ Future<Map<String, Object?>> disconnectImpl() async {
 ToolDef createDisconnectTool() {
   return ToolDef(
     name: 'disconnect',
-    description: 'Close the active VM Service connection and kill the '
-        'managed flutter run process if one was started by launch.',
+    description: 'Close the active VM Service connection.',
     inputSchema: {'type': 'object', 'properties': {}},
     handler: (args) async => disconnectImpl(),
   );

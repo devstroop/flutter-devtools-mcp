@@ -86,7 +86,8 @@ void main() {
 
       test('masks long auth token', () {
         expect(
-          FlutterConnection.maskUrlToken('ws://127.0.0.1:54321/Ex97WPNegP0=/ws'),
+          FlutterConnection.maskUrlToken(
+              'ws://127.0.0.1:54321/Ex97WPNegP0=/ws'),
           'ws://127.0.0.1:54321/***/ws',
         );
       });
@@ -108,7 +109,8 @@ void main() {
 
       test('masks first segment in multi-segment path', () {
         expect(
-          FlutterConnection.maskUrlToken('ws://127.0.0.1:54321/token123/extra/end'),
+          FlutterConnection.maskUrlToken(
+              'ws://127.0.0.1:54321/token123/extra/end'),
           'ws://127.0.0.1:54321/***/extra/end',
         );
       });

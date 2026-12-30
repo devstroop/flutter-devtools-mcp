@@ -17,9 +17,8 @@ Future<Map<String, Object?>> hotReloadImpl(
     return {
       'status': 'success',
       'success': ok,
-      'message': ok
-          ? 'Hot reload completed.'
-          : 'Hot reload completed with issues.',
+      'message':
+          ok ? 'Hot reload completed.' : 'Hot reload completed with issues.',
     };
   } catch (e) {
     _log.warning('Hot reload failed: $e');
@@ -30,7 +29,8 @@ Future<Map<String, Object?>> hotReloadImpl(
 ToolDef createHotReloadTool() {
   return ToolDef(
     name: 'hot_reload',
-    description: 'Apply code changes to the running Flutter app without restarting. '
+    description:
+        'Apply code changes to the running Flutter app without restarting. '
         'Preserves app state.',
     inputSchema: {'type': 'object', 'properties': {}},
     handler: (args) async {

@@ -12,7 +12,7 @@ import 'package:fdtools/src/tools/interact/screenshot.dart';
 import 'package:fdtools/src/tools/dev/hot_reload.dart';
 import 'package:fdtools/src/tools/interact/type_text.dart';
 import 'package:fdtools/src/tools/interact/scroll.dart';
-import 'package:fdtools/src/tools/interact/navigate.dart';
+import 'package:fdtools/src/tools/interact/back.dart';
 
 /// Integration tests for fdtools.
 ///
@@ -41,9 +41,16 @@ void main() {
     await connection.disconnect();
   });
 
-  group('snapshot', () {
-    test('returns valid tree with node IDs', () async {
+  group('widget_tree', () {
+    test('returns compact elements with logical bounds by default', () async {
       final result = await widgetTreeImpl(connection);
+      expect(result['status'], 'success');
+      expect(result['mode'], 'compact');
+      expect(result['elements'], isA<List>());
+    });
+
+    test('returns valid full tree with node IDs when full=true', () async {
+      final result = await widgetTreeImpl(connection, full: true);
       final tree = result['tree'] as Map<String, Object?>?;
       expect(tree, isNotNull);
       expect(tree!['id'], isNotNull);
@@ -51,8 +58,8 @@ void main() {
       expect(tree.containsKey('children'), true);
     });
 
-    test('tree contains expected widget types', () async {
-      final result = await widgetTreeImpl(connection);
+    test('full tree contains expected widget types', () async {
+      final result = await widgetTreeImpl(connection, full: true);
       final tree = result['tree'] as Map<String, Object?>?;
       expect(tree, isNotNull);
       final types = <String>{};
@@ -64,14 +71,14 @@ void main() {
 
   group('inspect', () {
     test('returns detailed node properties', () async {
-      final result = await widgetTreeImpl(connection);
+      final result = await widgetTreeImpl(connection, full: true);
       final tree = result['tree'] as Map<String, Object?>?;
       expect(tree, isNotNull);
       final nodeId = tree!['id'] as String;
 
       final detail = await inspectImpl(connection, nodeId: nodeId);
-      expect(detail['id'], isNotNull);
-      expect(detail['type'], isA<String>());
+      expect(detail['status'], 'success');
+      expect(detail['nodeId'], isNotNull);
     });
   });
 
@@ -102,10 +109,8 @@ void main() {
 
   group('tap', () {
     test('taps button and changes state', () async {
-      // Tap the increment button
       final result = await tapImpl(connection, 'semantics:Increment');
       expect(result['status'], 'success');
-      // Verify the resolved node is returned
       final node = result['node'] as Map<String, Object?>?;
       expect(node, isNotNull);
       expect(node!['type'], isA<String>());
@@ -118,9 +123,9 @@ void main() {
       final result = await screenshotImpl(connection);
       expect(result['status'], 'success');
       expect(result['format'], 'png');
+      expect(result['mimeType'], 'image/png');
       expect(result['encoding'], 'base64');
       expect(result['data'], isA<String>());
-      // Base64 PNG starts with iVBOR
       final data = result['data'] as String;
       expect(data.length, greaterThan(100));
     });
@@ -135,16 +140,11 @@ void main() {
 
   group('type_text', () {
     test('resolves field and reports error when field not focused', () async {
-      // The type_text tool taps the field by coordinates then enters text.
-      // When the field is offscreen or gesture injection doesn't result in
-      // focus (a known limitation of PointerEvent injection), it should
-      // give a clear error indicating no focused text field was found.
       final result = await typeTextImpl(
         connection,
         'key:name_field',
         'Test Input',
       );
-      // Either success (field got focused) or error with clear message
       final status = result['status'] as String;
       if (status == 'error') {
         expect(result['error'].toString(), contains('No focused text field'));
@@ -157,7 +157,6 @@ void main() {
 
   group('scroll', () {
     test('scrolls a list view down', () async {
-      // The scroll tab has a vertical ListView with key 'vertical_list'
       final result = await scrollImpl(
         connection,
         'key:vertical_list',
@@ -169,10 +168,11 @@ void main() {
     });
   });
 
-  group('navigate', () {
+  group('back', () {
     test('returns success even when no route to pop', () async {
-      final result = await navigateImpl(connection, action: 'pop');
+      final result = await backImpl(connection);
       expect(result['status'], 'success');
+      expect(result['popped'], isA<bool>());
     });
   });
 }

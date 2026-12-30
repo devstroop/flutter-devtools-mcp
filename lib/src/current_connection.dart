@@ -1,8 +1,6 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'connection.dart';
-import 'managed_run.dart';
 
 /// Holds the single active [FlutterConnection] for this MCP server.
 class CurrentConnection {
@@ -20,9 +18,8 @@ class CurrentConnection {
     if (c == null) {
       throw StateError(
         'Not connected to any Flutter app. '
-        'Use the connect tool first with a VM Service URL:\n'
-        '  attach(vmServiceUrl: "http://127.0.0.1:PORT/TOKEN=/")\n'
-        'The URL appears in your flutter run output.',
+        'Call attach() first with a VM Service URL from flutter run:\n'
+        '  attach(vmServiceUrl: "http://127.0.0.1:PORT/TOKEN=/")',
       );
     }
 
@@ -35,7 +32,7 @@ class CurrentConnection {
       _conn = null;
       throw StateError(
         'Connection to the Flutter app was lost. '
-        'Use attach() to reconnect or launch() to start a new session.',
+        'Call attach() with the VM Service URL to reconnect.',
       );
     }
   }
@@ -56,23 +53,7 @@ class CurrentConnection {
     _conn = null;
 
     if (c != null) {
-      try {
-        await c.disconnect();
-      } finally {
-        await _killManagedProcess();
-      }
-    } else {
-      await _killManagedProcess();
-    }
-  }
-
-  static Future<void> _killManagedProcess() async {
-    try {
-      await ManagedFlutterRun.kill();
-    } catch (e) {
-      stderr.writeln(
-        '[current_connection] Failed to kill flutter run: $e',
-      );
+      await c.disconnect();
     }
   }
 }

@@ -147,12 +147,45 @@ NodeBounds? extractBoundsFromProperties(List<Object?> properties) {
 }
 
 Future<void> tap(FlutterConnection connection, NodeBounds bounds) async {
-  _log.info('Tap at (${bounds.centerX}, ${bounds.centerY})');
+  await tapAt(connection, bounds.centerX, bounds.centerY);
+}
+
+Future<void> tapAt(
+  FlutterConnection connection,
+  double x,
+  double y, {
+  int duration = 0,
+}) async {
+  _log.info('Tap at ($x, $y)${duration > 0 ? ' for ${duration}ms' : ''}');
+
+  if (duration > 0) {
+    await connection.evaluate(
+      '() { '
+      'final binding = WidgetsBinding.instance; '
+      'final pos = Offset($x, $y); '
+      'binding.handlePointerEvent(PointerDownEvent('
+      '  position: pos, pointer: 1, timeStamp: Duration.zero)); '
+      'return "ok"; '
+      '}()',
+    );
+    await Future.delayed(Duration(milliseconds: duration));
+    await connection.evaluate(
+      '() { '
+      'final binding = WidgetsBinding.instance; '
+      'final pos = Offset($x, $y); '
+      'binding.handlePointerEvent(PointerUpEvent('
+      '  position: pos, pointer: 1, '
+      '  timeStamp: const Duration(milliseconds: $duration))); '
+      'return "ok"; '
+      '}()',
+    );
+    return;
+  }
 
   await connection.evaluate(
     '() { '
     'final binding = WidgetsBinding.instance; '
-    'final pos = Offset(${bounds.centerX}, ${bounds.centerY}); '
+    'final pos = Offset($x, $y); '
     'final down = PointerDownEvent('
     '  position: pos, pointer: 1, timeStamp: Duration.zero); '
     'final up = PointerUpEvent('
@@ -165,23 +198,37 @@ Future<void> tap(FlutterConnection connection, NodeBounds bounds) async {
   );
 }
 
-Future<void> enterText(FlutterConnection connection, String text) async {
+Future<void> enterText(
+  FlutterConnection connection,
+  String text, {
+  bool clear = true,
+}) async {
   _log.info(
       'Enter text: "${text.length > 20 ? '${text.substring(0, 20)}...' : text}"');
 
   final escaped = text
       .replaceAll(r'\', r'\\')
       .replaceAll(r'$', r'\$')
+      .replaceAll('\r', r'\r')
+      .replaceAll('\n', r'\n')
       .replaceAll("'", r"\'");
+
+  final assignExpr = clear
+      ? "controller.text = '$escaped';"
+      : "controller.text = '\${controller.text}$escaped';";
+  final etAssignExpr = clear
+      ? "et.controller.text = '$escaped';"
+      : "et.controller.text = '\${et.controller.text}$escaped';";
 
   late final InstanceRef result;
   try {
     result = await connection.evaluate(
       '() { '
-      "final controller = (primaryFocus?.context?.widget as dynamic)?.controller as TextEditingController?; "
-      'if (controller != null) { '
-      "  controller.text = '$escaped'; "
-      "  controller.selection = TextSelection.collapsed(offset: controller.text.length); "
+      'final pw = primaryFocus?.context?.widget; '
+      'if (pw is EditableText) { '
+      '  final controller = pw.controller; '
+      '  $assignExpr '
+      '  controller.selection = TextSelection.collapsed(offset: controller.text.length); '
       "  return 'ok'; "
       '} '
       'Element? target; '
@@ -190,9 +237,9 @@ Future<void> enterText(FlutterConnection connection, String text) async {
       '  return true; '
       '}); '
       'if (target != null) { '
-      "  final et = target!.widget as EditableText; "
-      "  et.controller.text = '$escaped'; "
-      "  et.controller.selection = TextSelection.collapsed(offset: et.controller.text.length); "
+      '  final et = target!.widget as EditableText; '
+      '  $etAssignExpr '
+      '  et.controller.selection = TextSelection.collapsed(offset: et.controller.text.length); '
       "  return 'ok'; "
       '} '
       "return 'no-controller'; "
@@ -235,14 +282,34 @@ Future<void> scroll(
   );
 }
 
-Future<void> pressBack(FlutterConnection connection) async {
+/// Pop the top-most route that can be popped, returning true if a route popped.
+Future<bool> pressBack(FlutterConnection connection) async {
   _log.info('Press back');
 
-  await connection.evaluate(
-    '() { '
-    'final nav = Navigator.of(WidgetsBinding.instance.renderViewElement!.context, rootNavigator: true); '
-    'if (nav.canPop()) { nav.pop(); return "popped"; } '
+  final result = await connection.evaluate(
+    '(() { '
+    'final navigators = <(int, NavigatorState)>[]; '
+    'void visit(Element el, int depth) { '
+    '  final w = el.widget; '
+    '  if (w is Offstage && w.offstage) return; '
+    '  if (el is StatefulElement && el.state is NavigatorState) { '
+    '    final enclosing = ModalRoute.of(el); '
+    '    if (enclosing == null || enclosing.isCurrent) { '
+    '      navigators.add((depth, el.state as NavigatorState)); '
+    '    } '
+    '  } '
+    '  el.visitChildren((child) => visit(child, depth + 1)); '
+    '} '
+    'final root = WidgetsBinding.instance.rootElement; '
+    'if (root != null) visit(root, 0); '
+    'final ordered = navigators.reversed.toList() '
+    '  ..sort((a, b) => b.\$1.compareTo(a.\$1)); '
+    'for (final entry in ordered) { '
+    '  if (entry.\$2.canPop()) { entry.\$2.maybePop(); return "popped"; } '
+    '} '
     'return "no_route"; '
-    '}()',
+    '})()',
   );
+
+  return result.valueAsString == 'popped';
 }

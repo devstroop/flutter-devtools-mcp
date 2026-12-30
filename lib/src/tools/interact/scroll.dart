@@ -10,10 +10,8 @@ import '../../retry.dart';
 final _log = Logger('Scroll');
 
 Future<Map<String, Object?>> scrollImpl(
-  FlutterConnection connection,
-  String selectorStr,
-  String direction,
-  {double amount = 300.0}) async {
+    FlutterConnection connection, String selectorStr, String direction,
+    {double amount = 300.0}) async {
   final (dx, dy) = switch (direction) {
     'up' => (0.0, amount),
     'down' => (0.0, -amount),
@@ -58,8 +56,7 @@ ToolDef createScrollTool() {
         },
         'amount': {
           'type': 'number',
-          'description':
-              'Amount to scroll in logical pixels (default: 300).',
+          'description': 'Amount to scroll in logical pixels (default: 300).',
         },
       },
       'required': ['selector', 'direction'],

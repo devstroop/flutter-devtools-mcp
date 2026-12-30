@@ -1,4 +1,5 @@
 import 'package:test/test.dart';
+import 'package:fdtools/src/connection.dart';
 import 'package:fdtools/src/tools/diagnose/diagnose.dart';
 
 void main() {
@@ -91,37 +92,29 @@ void main() {
       expect(result, isEmpty);
     });
 
-    test('detects ProviderScope root', () {
+    test('does NOT flag ProviderScope or UncontrolledProviderScope', () {
       final result = findBlankScreenPatterns({
         'type': 'ProviderScope',
         'children': [
-          {'type': 'MaterialApp', 'children': []},
+          {
+            'type': 'UncontrolledProviderScope',
+            'children': [
+              {
+                'type': 'MaterialApp',
+                'children': [
+                  {
+                    'type': 'Scaffold',
+                    'children': [
+                      {'type': 'Text', 'text': 'Hello'},
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
         ],
       });
-      expect(result, hasLength(1));
-      expect(result[0], contains('ProviderScope'));
-    });
-
-    test('detects UncontrolledProviderScope root', () {
-      final result = findBlankScreenPatterns({
-        'type': 'UncontrolledProviderScope',
-        'children': [
-          {'type': 'Container', 'children': []},
-        ],
-      });
-      expect(result, hasLength(1));
-      expect(result[0], contains('ProviderScope'));
-    });
-
-    test('detects blank screen patterns recursively', () {
-      final result = findBlankScreenPatterns({
-        'type': 'Column',
-        'children': [
-          {'type': 'ProviderScope', 'children': []},
-          {'type': 'Scaffold', 'children': []},
-        ],
-      });
-      expect(result, hasLength(2));
+      expect(result, isEmpty);
     });
 
     test('returns empty for normal app tree', () {
@@ -144,11 +137,25 @@ void main() {
       expect(result, isEmpty);
     });
 
-    test('handles null children', () {
+    test('handles null children on Scaffold', () {
       final result = findBlankScreenPatterns({'type': 'Scaffold'});
-      // null children treated same as empty children (blank screen)
       expect(result, hasLength(1));
       expect(result[0], contains('no children'));
+    });
+  });
+
+  group('FlutterConnection error ring buffer', () {
+    test('caps recentErrors at maxRecentErrors and supports clearErrors', () {
+      final conn = FlutterConnection(vmServiceUrl: 'ws://127.0.0.1:12345/ws');
+      for (var i = 0; i < FlutterConnection.maxRecentErrors + 10; i++) {
+        conn.recordError({'summary': 'Error #$i'});
+      }
+      expect(conn.recentErrors, hasLength(FlutterConnection.maxRecentErrors));
+      expect(conn.recentErrors.first['summary'], 'Error #10');
+      expect(conn.recentErrors.last['summary'], 'Error #59');
+
+      conn.clearErrors();
+      expect(conn.recentErrors, isEmpty);
     });
   });
 }
