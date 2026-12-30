@@ -21,7 +21,7 @@ Future<Map<String, Object?>> waitUntilSettlementImpl(
         // transientCallbackCount (no pending transient callbacks).
         final result = await connection.evaluate(
           '(() {'
-          'final sb = SchedulerBinding.instance;'
+          'final sb = WidgetsBinding.instance;'
           'var ok = !sb.hasScheduledFrame && sb.transientCallbackCount == 0;'
           'if (ok) {'
           '  var checked = false;'
@@ -30,7 +30,7 @@ Future<Map<String, Object?>> waitUntilSettlementImpl(
           '    try { ok = (sb as dynamic).postFrameCallbackCount == 0; checked = true; }'
           '    on NoSuchMethodError {}'
           '  }'
-          '  if (!checked) ok = false;  // unknown API — assume unsettled'
+          '  if (!checked) ok = false;'
           '}'
           'return ok;'
           '})()',

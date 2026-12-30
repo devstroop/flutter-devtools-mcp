@@ -25,6 +25,9 @@ Future<Map<String, Object?>> typeTextImpl(
       return true;
     }, description: 'type_text tap($selectorStr)');
 
+    // Allow Flutter's FocusManager a brief frame to attach the tapped EditableText.
+    await Future.delayed(const Duration(milliseconds: 120));
+
     // Now enter text
     await actions.enterText(connection, text);
 
