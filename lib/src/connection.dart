@@ -179,6 +179,7 @@ class FlutterConnection {
     // Subscribe to VM Service Extension stream to capture Flutter.Error events
     // (RenderFlex overflow, uncaught framework exceptions, build errors, etc.).
     await _subscribeToFlutterErrors();
+    _checkCancelled();
   }
 
   Future<void> _subscribeToFlutterErrors() async {
@@ -388,12 +389,11 @@ class FlutterConnection {
     _extensionSub = null;
     _recentErrors.clear();
     if (_service != null && _mainIsolate != null) {
-      try {
-        await callInspector(
-          'releaseObjectGroup',
-          {'objectGroup': 'mcp-tree-latest'},
-        );
-      } catch (_) {}
+      for (final group in const ['mcp-tree-latest', 'mcp-inspect-latest']) {
+        try {
+          await callInspector('releaseObjectGroup', {'objectGroup': group});
+        } catch (_) {}
+      }
     }
     await _service?.dispose();
     _service = null;

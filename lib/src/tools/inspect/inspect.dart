@@ -6,7 +6,7 @@ import '../../mcp_transport.dart';
 import '../../selectors.dart';
 
 final _log = Logger('Inspect');
-int _inspectGroupCounter = 0;
+const _latestInspectObjectGroup = 'mcp-inspect-latest';
 
 Future<Map<String, Object?>> inspectImpl(
   FlutterConnection connection, {
@@ -34,13 +34,20 @@ Future<Map<String, Object?>> inspectImpl(
     };
   }
 
-  final objectGroup =
-      'mcp-inspect-${DateTime.now().microsecondsSinceEpoch}-${++_inspectGroupCounter}';
-
   try {
+    try {
+      await connection.callInspector('releaseObjectGroup', {
+        'objectGroup': _latestInspectObjectGroup,
+      });
+    } catch (_) {}
+
     final detail = await connection.callInspector(
       'getDetailsSubtree',
-      {'objectGroup': objectGroup, 'arg': resolvedId, 'subtreeDepth': '2'},
+      {
+        'objectGroup': _latestInspectObjectGroup,
+        'arg': resolvedId,
+        'subtreeDepth': '2',
+      },
     );
 
     if (property != null) {
@@ -78,14 +85,6 @@ Future<Map<String, Object?>> inspectImpl(
   } catch (e) {
     _log.warning('Inspect failed: $e');
     return {'status': 'error', 'error': e.toString()};
-  } finally {
-    try {
-      await connection.callInspector('releaseObjectGroup', {
-        'objectGroup': objectGroup,
-      });
-    } catch (e) {
-      _log.fine('Failed to release object group $objectGroup: $e');
-    }
   }
 }
 
