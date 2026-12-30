@@ -96,7 +96,7 @@ void main(List<String> args) async {
 
   final server = McpServer(
     name: 'fdtools',
-    version: '1.1.0',
+    version: '1.2.0',
     tools: [
       // Connection (3)
       createAttachTool(),
