@@ -129,19 +129,42 @@ const _compactCollectorExpr = r'''
 Future<Map<String, Object?>> widgetTreeImpl(
   FlutterConnection connection, {
   bool full = false,
+  int? maxDepth,
+  String? filter,
 }) async {
+  final normalizedFilter = filter?.trim().toLowerCase();
+  String? compactFallbackReason;
+
   if (!full) {
     try {
       final raw = await connection.evaluateString(_compactCollectorExpr);
       if (raw != null && raw.startsWith('{')) {
         final parsed = json.decode(raw) as Map<String, dynamic>;
+        if (normalizedFilter != null && normalizedFilter.isNotEmpty) {
+          final rawElements = parsed['elements'] as List<dynamic>? ?? const [];
+          final filtered = rawElements.where((el) {
+            if (el is! Map) return false;
+            final type = (el['type'] ?? '').toString().toLowerCase();
+            final text = (el['text'] ?? '').toString().toLowerCase();
+            final label = (el['label'] ?? '').toString().toLowerCase();
+            final key = (el['key'] ?? '').toString().toLowerCase();
+            return type.contains(normalizedFilter) ||
+                text.contains(normalizedFilter) ||
+                label.contains(normalizedFilter) ||
+                key.contains(normalizedFilter);
+          }).toList();
+          parsed['elements'] = filtered;
+          parsed['count'] = filtered.length;
+        }
         return {
           'status': 'success',
           'mode': 'compact',
           ...parsed,
         };
       }
+      compactFallbackReason = 'Unexpected collector output: ${raw ?? 'null'}';
     } catch (e) {
+      compactFallbackReason = e.toString();
       _log.fine('Compact widget_tree collector fell back to summary tree: $e');
     }
   }
@@ -158,10 +181,48 @@ Future<Map<String, Object?>> widgetTreeImpl(
     'getRootWidgetSummaryTree',
     {'objectGroup': _latestTreeObjectGroup},
   );
+  var transformed = transformTree(tree, maxDepth: maxDepth);
+  if (normalizedFilter != null && normalizedFilter.isNotEmpty) {
+    transformed = _filterTransformedTree(transformed, normalizedFilter) ??
+        {'id': transformed['id'], 'type': transformed['type'], 'children': []};
+  }
   return {
     'status': 'success',
     'mode': 'full',
-    'tree': transformTree(tree),
+    if (compactFallbackReason != null)
+      'compactFallbackReason': compactFallbackReason,
+    'tree': transformed,
+  };
+}
+
+Map<String, Object?>? _filterTransformedTree(
+  Map<String, Object?> node,
+  String query,
+) {
+  final type = (node['type'] ?? '').toString().toLowerCase();
+  final text = (node['text'] ?? '').toString().toLowerCase();
+  final label = (node['label'] ?? '').toString().toLowerCase();
+  final key = (node['key'] ?? '').toString().toLowerCase();
+  final selfMatches = type.contains(query) ||
+      text.contains(query) ||
+      label.contains(query) ||
+      key.contains(query);
+
+  final rawChildren = node['children'] as List<Object?>?;
+  final matchingChildren = <Map<String, Object?>>[];
+  if (rawChildren != null) {
+    for (final c in rawChildren) {
+      if (c is Map<String, Object?>) {
+        final filtered = _filterTransformedTree(c, query);
+        if (filtered != null) matchingChildren.add(filtered);
+      }
+    }
+  }
+
+  if (!selfMatches && matchingChildren.isEmpty) return null;
+  return {
+    ...node,
+    if (matchingChildren.isNotEmpty) 'children': matchingChildren,
   };
 }
 
@@ -172,15 +233,25 @@ ToolDef createWidgetTreeTool() {
         'Inspect the current UI hierarchy. By default (full=false), returns a '
         'compact list of visible interactive and text widgets with global '
         'logical bounds [x, y, w, h] suitable for tap(x, y) or selectors. '
-        'Set full=true for the complete simplified widget tree with node IDs.',
+        'Set full=true for the simplified widget tree with inspector node IDs.',
     inputSchema: {
       'type': 'object',
       'properties': {
         'full': {
           'type': 'boolean',
           'description':
-              'If true, return the full simplified widget tree with inspector node IDs. '
+              'If true, return the simplified widget tree with inspector node IDs. '
                   'Defaults to false (compact visible elements with [x, y, w, h] bounds).',
+        },
+        'maxDepth': {
+          'type': 'integer',
+          'description':
+              'Optional maximum tree depth when full=true (reduces large trees).',
+        },
+        'filter': {
+          'type': 'string',
+          'description':
+              'Optional case-insensitive substring filter on widget type, text, label, or key.',
         },
       },
     },
@@ -189,6 +260,8 @@ ToolDef createWidgetTreeTool() {
       return widgetTreeImpl(
         conn,
         full: args['full'] as bool? ?? false,
+        maxDepth: (args['maxDepth'] as num?)?.toInt(),
+        filter: args['filter'] as String?,
       );
     },
   );

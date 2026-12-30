@@ -166,10 +166,10 @@ Future<ResolvedNode> resolveSelector(
       }
 
     case SelectorTier.semantics:
-      // Find Semantics widgets and fetch their label property
-      final candidates =
+      // Find Semantics widgets (and Material tooltip/label widgets)
+      final semanticsCandidates =
           allNodes.where((n) => n.widgetType == 'Semantics').toList();
-      for (final c in candidates) {
+      for (final c in semanticsCandidates) {
         final label = await _fetchSemanticsLabel(connection, c.valueId);
         if (label != null && label == selector.value) {
           // Return the Semantics node's CHILD as the resolved target
@@ -182,6 +182,36 @@ Future<ResolvedNode> resolveSelector(
             label: label,
             matchedVia: SelectorTier.semantics,
           ));
+        }
+      }
+      if (matches.isEmpty) {
+        const labelWidgets = {
+          'Tooltip',
+          'IconButton',
+          'FloatingActionButton',
+          'NavigationDestination',
+          'PopupMenuButton',
+        };
+        final fallbackCandidates = allNodes
+            .where((n) =>
+                labelWidgets.contains(n.widgetType) ||
+                n.widgetType.startsWith('FloatingActionButton') ||
+                n.widgetType.startsWith('PopupMenuButton'))
+            .toList();
+        for (final c in fallbackCandidates) {
+          final label = await _fetchWidgetProperty(
+            connection,
+            c.valueId,
+            const ['tooltip', 'message', 'label', 'semanticLabel'],
+          );
+          if (label != null && label == selector.value) {
+            matches.add(ResolvedNode(
+              id: c.valueId,
+              type: c.widgetType,
+              label: label,
+              matchedVia: SelectorTier.semantics,
+            ));
+          }
         }
       }
 
@@ -201,6 +231,37 @@ Future<ResolvedNode> resolveSelector(
             text: text,
             matchedVia: SelectorTier.text,
           ));
+        }
+      }
+      if (matches.isEmpty) {
+        const m3TextWidgets = {
+          'NavigationDestination',
+          'Tab',
+          'TextField',
+          'TextFormField',
+        };
+        final m3Candidates = allNodes
+            .where((n) => m3TextWidgets.contains(n.widgetType))
+            .toList();
+        for (final c in m3Candidates) {
+          final isField =
+              c.widgetType == 'TextField' || c.widgetType == 'TextFormField';
+          final text = await _fetchWidgetProperty(
+            connection,
+            c.valueId,
+            isField
+                ? const ['labelText', 'hintText', 'decoration']
+                : const ['label', 'text'],
+            subtreeDepth: isField ? 2 : 0,
+          );
+          if (text != null && text == selector.value) {
+            matches.add(ResolvedNode(
+              id: c.valueId,
+              type: c.widgetType,
+              text: text,
+              matchedVia: SelectorTier.text,
+            ));
+          }
         }
       }
 
@@ -330,6 +391,61 @@ Future<String?> _fetchSemanticsLabel(
     }
   } catch (e) {
     _log.fine('Failed to fetch semantics label for $nodeId: $e');
+  }
+  return null;
+}
+
+/// Fetch the first matching property name from [names] via `getDetailsSubtree`,
+/// optionally scanning nested diagnostic nodes up to [subtreeDepth].
+Future<String?> _fetchWidgetProperty(
+  FlutterConnection connection,
+  String nodeId,
+  List<String> names, {
+  int subtreeDepth = 0,
+}) async {
+  try {
+    final detail = await connection.callInspector(
+      'getDetailsSubtree',
+      {
+        'objectGroup': 'mcp-selector',
+        'arg': nodeId,
+        'subtreeDepth': '$subtreeDepth',
+      },
+    );
+    return _scanPropertiesForNames(detail, names);
+  } catch (e) {
+    _log.fine('Failed to fetch properties $names for $nodeId: $e');
+  }
+  return null;
+}
+
+String? _scanPropertiesForNames(
+  Map<String, Object?> node,
+  List<String> names,
+) {
+  final properties = node['properties'] as List<Object?>?;
+  if (properties != null) {
+    for (final prop in properties) {
+      if (prop is Map<String, Object?>) {
+        final name = prop['name'] as String?;
+        if (name != null && names.contains(name)) {
+          final val =
+              (prop['value'] ?? unquote(prop['description']))?.toString();
+          if (val != null && val != 'null' && val.isNotEmpty) return val;
+        }
+        final nested = _scanPropertiesForNames(prop, names);
+        if (nested != null) return nested;
+      }
+    }
+  }
+  final children = node['children'] as List<Object?>?;
+  if (children != null) {
+    for (final child in children) {
+      if (child is Map<String, Object?>) {
+        final nested = _scanPropertiesForNames(child, names);
+        if (nested != null) return nested;
+      }
+    }
   }
   return null;
 }

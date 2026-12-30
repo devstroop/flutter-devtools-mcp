@@ -23,6 +23,8 @@ library;
 Map<String, Object?> transformTree(
   Map<String, Object?> rawNode, {
   bool inScrollable = false,
+  int? maxDepth,
+  int currentDepth = 0,
 }) {
   final result = <String, Object?>{
     'id': rawNode['valueId'] ?? rawNode['objectId'],
@@ -111,14 +113,23 @@ Map<String, Object?> transformTree(
     result['inScrollable'] = true;
   }
 
-  // Recurse children
+  // Recurse children unless maxDepth reached
   final children = rawNode['children'] as List<Object?>?;
-  if (children != null && children.isNotEmpty) {
+  if (children != null &&
+      children.isNotEmpty &&
+      (maxDepth == null || currentDepth < maxDepth)) {
     result['children'] = [
       for (final child in children)
         if (child is Map<String, Object?>)
-          transformTree(child, inScrollable: inScrollable || isScrollable),
+          transformTree(
+            child,
+            inScrollable: inScrollable || isScrollable,
+            maxDepth: maxDepth,
+            currentDepth: currentDepth + 1,
+          ),
     ];
+  } else if (children != null && children.isNotEmpty && maxDepth != null) {
+    result['truncatedChildrenCount'] = children.length;
   }
 
   return result;

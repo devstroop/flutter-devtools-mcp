@@ -198,7 +198,11 @@ Future<void> tapAt(
   );
 }
 
-Future<void> enterText(FlutterConnection connection, String text) async {
+Future<void> enterText(
+  FlutterConnection connection,
+  String text, {
+  bool clear = true,
+}) async {
   _log.info(
       'Enter text: "${text.length > 20 ? '${text.substring(0, 20)}...' : text}"');
 
@@ -207,14 +211,21 @@ Future<void> enterText(FlutterConnection connection, String text) async {
       .replaceAll(r'$', r'\$')
       .replaceAll("'", r"\'");
 
+  final assignExpr = clear
+      ? "controller.text = '$escaped';"
+      : "controller.text = '\${controller.text}$escaped';";
+  final etAssignExpr = clear
+      ? "et.controller.text = '$escaped';"
+      : "et.controller.text = '\${et.controller.text}$escaped';";
+
   late final InstanceRef result;
   try {
     result = await connection.evaluate(
       '() { '
-      "final controller = (primaryFocus?.context?.widget as dynamic)?.controller as TextEditingController?; "
+      'final controller = (primaryFocus?.context?.widget as dynamic)?.controller as TextEditingController?; '
       'if (controller != null) { '
-      "  controller.text = '$escaped'; "
-      "  controller.selection = TextSelection.collapsed(offset: controller.text.length); "
+      '  $assignExpr '
+      '  controller.selection = TextSelection.collapsed(offset: controller.text.length); '
       "  return 'ok'; "
       '} '
       'Element? target; '
@@ -223,9 +234,9 @@ Future<void> enterText(FlutterConnection connection, String text) async {
       '  return true; '
       '}); '
       'if (target != null) { '
-      "  final et = target!.widget as EditableText; "
-      "  et.controller.text = '$escaped'; "
-      "  et.controller.selection = TextSelection.collapsed(offset: et.controller.text.length); "
+      '  final et = target!.widget as EditableText; '
+      '  $etAssignExpr '
+      '  et.controller.selection = TextSelection.collapsed(offset: et.controller.text.length); '
       "  return 'ok'; "
       '} '
       "return 'no-controller'; "
